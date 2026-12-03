@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Badge, Form} from 'react-bootstrap';
 import applicationApi, {AppScheme} from '@/api/applicationApi';
+import {fillDeepLinkPath} from '@/utils/deepLinkUtils';
 
 interface DeepLinkSelectorProps {
   value: string;
@@ -103,11 +104,7 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
     const allFilled = Object.values(newParams).every(v => v.trim() !== '');
     if (allFilled) {
       // 플레이스홀더를 실제 값으로 치환
-      let finalPath = selectedScheme;
-      Object.entries(newParams).forEach(([key, val]) => {
-        finalPath = finalPath.replace(`{{${key}}}`, val);
-      });
-      emitChange(finalPath);
+      emitChange(fillDeepLinkPath(selectedScheme, newParams));
     } else {
       emitChange('');
     }
