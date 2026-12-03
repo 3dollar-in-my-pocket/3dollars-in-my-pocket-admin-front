@@ -98,10 +98,18 @@ export const useSectionLayoutDraft = () => {
   const reset = useCallback((layouts: ScreenSectionLayout[], fixedSectionTypes?: SectionTypeMeta[]) => {
     // 서버가 displayOrder를 계산해 내려주지만 응답 순서를 신뢰하지 않고 명시적으로 정렬합니다.
     const ordered = [...layouts].sort((a, b) => a.displayOrder - b.displayOrder);
+    if (fixedSectionTypes) {
+      const drafts = toFixedDrafts(ordered, fixedSectionTypes, nextKey);
+      const savedTypes = new Set(ordered.map((layout) => layout.sectionType));
+      // 저장된 섹션도 편집 화면과 같은 고정 순서와 기본값으로 비교합니다.
+      // 서버에 아직 없는 섹션은 첫 저장 때 추가 항목으로 표시합니다.
+      setSavedSections(drafts.filter((section) => savedTypes.has(section.sectionType)));
+      setSections(drafts);
+      return;
+    }
     const drafts = ordered.map((layout) => toDraft(layout, nextKey()));
     setSavedSections(drafts);
-    // 고정 화면은 아직 저장하지 않은 섹션이 있을 수 있어, 그 경우 저장 전까지 변경 사항으로 표시됩니다.
-    setSections(fixedSectionTypes ? toFixedDrafts(ordered, fixedSectionTypes, nextKey) : drafts);
+    setSections(drafts);
   }, [nextKey]);
 
   /** 저장 성공 후 현재 상태를 기준선으로 삼습니다. */

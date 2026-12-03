@@ -44,6 +44,16 @@ describe('diffSectionLayouts', () => {
     expect(entry?.afterOrder).toBe(4);
   });
 
+  it('고정 화면에 섹션을 추가해도 뒤쪽 섹션을 이동으로 표시하지 않는다', () => {
+    const before = saved();
+    const after = [draft('REVIEW', 'REVIEW'), ...before];
+    const diff = diffSectionLayouts(before, after, {}, false);
+
+    expect(diff.addedCount).toBe(1);
+    expect(diff.movedCount).toBe(0);
+    expect(diff.entries.slice(1).every((entry) => entry.status === 'unchanged')).toBe(true);
+  });
+
   it('빠진 섹션을 removed로 표시한다', () => {
     const diff = diffSectionLayouts(saved(), saved().slice(0, 2));
 
@@ -184,8 +194,8 @@ describe('diffSectionLayouts', () => {
     expect(diffSectionLayouts(before, reordered, labels).hasChanges).toBe(false);
     const change = findEntry(diffSectionLayouts(before, after, labels).entries, 'HOME_LIST')?.changes[0];
     expect(change?.before).toBe(
-      '홈 목록 설정 (목록 캐러셀 배치=[3: 주변 인기 TOP 10 (STORE_RANKING), 8: NATIONWIDE_STORE_RANKING])'
+      '홈 목록 설정 (목록 캐러셀 배치 위치=[3: 주변 인기 TOP 10 (STORE_RANKING), 8: NATIONWIDE_STORE_RANKING])'
     );
-    expect(change?.after).toBe('홈 목록 설정 (목록 캐러셀 배치=[])');
+    expect(change?.after).toBe('홈 목록 설정 (목록 캐러셀 배치 위치=[])');
   });
 });

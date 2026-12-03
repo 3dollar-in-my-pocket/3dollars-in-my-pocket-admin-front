@@ -60,6 +60,8 @@ export interface SectionConfigFieldMeta {
   enumName?: string;
   /** 입력 폼에서 묶어 보여줄 그룹 이름. 예: 애드몹, 자체 광고. 없으면 그룹 없이 표시합니다. */
   group?: string;
+  /** group을 감싸는 상위 설정 묶음 이름. */
+  parentGroup?: string;
   /** STRING_LIST/ORDERED_STRING_LIST 선택지 */
   options?: SectionConfigOption[];
   /** 설정 타입을 새로 고를 때의 초기값. 없으면 값 타입별 기본값(buildDefaultConfig)을 사용합니다. */
@@ -73,6 +75,17 @@ export interface SectionConfigMeta {
   /** 설정 타입 선택 시 보여줄 이름 */
   label: string;
   fields: SectionConfigFieldMeta[];
+  guide?: {
+    title: string;
+    paragraphs: string[];
+    examples?: {
+      label: string;
+      items: string[];
+      note?: string;
+      vertical?: boolean;
+      containerLabel?: string;
+    }[];
+  };
 }
 
 /** 섹션 메타 정보 */
@@ -106,7 +119,7 @@ export interface SectionVisibilityCondition {
 }
 
 /**
- * 홈 목록 사이에 넣을 캐러셀 하나. position은 광고를 포함한 최종 목록 기준 위치(1부터)입니다.
+ * 홈 목록 사이에 넣을 캐러셀 하나. position은 광고와 캐러셀을 넣기 전의 가게 순번(1부터)입니다.
  * 입력 도중에는 position이 undefined/NaN, carouselId가 빈 문자열일 수 있으며 저장 전 검증에서 걸러집니다.
  */
 export interface CarouselPlacement {

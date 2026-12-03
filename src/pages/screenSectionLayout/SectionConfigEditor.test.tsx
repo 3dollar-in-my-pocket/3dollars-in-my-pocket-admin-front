@@ -24,7 +24,7 @@ it('적용 캐러셀은 서버 enum의 표시명으로 보여주고 선택한 �
   };
   const {rerender} = render(<SectionConfigEditor {...props}/>);
 
-  const group = () => within(screen.getByRole('group', {name: '적용 캐러셀'}));
+  const group = () => within(screen.getByRole('group', {name: '자체 광고 적용 캐러셀'}));
   await screen.findAllByRole('button', {name: /서버의 새 캐러셀/});
   const option = group().getByRole('button', {name: '서버의 새 캐러셀'});
   expect(screen.queryByRole('button', {name: /최근 인기 간식/})).not.toBeInTheDocument();
@@ -38,4 +38,24 @@ it('적용 캐러셀은 서버 enum의 표시명으로 보여주고 선택한 �
 
   rerender(<SectionConfigEditor {...props} editable={false}/>);
   expect(group().getByRole('button', {name: '서버의 새 캐러셀'})).toBeDisabled();
+});
+
+it('필터 바를 맨 위나 맨 아래로 한 번에 옮긴다', () => {
+  const onChange = vi.fn();
+  const config = {type: 'HOME_FILTER', bars: ['CATEGORY', 'EVENT', 'OPEN_STATUS']};
+  render(<SectionConfigEditor
+    sectionKey="filter"
+    sectionType="HOME_FILTER"
+    label="필터"
+    config={config}
+    editable
+    onChange={onChange}
+  />);
+
+  expect(screen.getByRole('button', {name: 'CATEGORY 맨 위로 이동'})).toBeDisabled();
+  expect(screen.getByRole('button', {name: 'OPEN_STATUS 맨 아래로 이동'})).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', {name: 'EVENT 맨 위로 이동'}));
+  expect(onChange).toHaveBeenLastCalledWith({...config, bars: ['EVENT', 'CATEGORY', 'OPEN_STATUS']});
+  fireEvent.click(screen.getByRole('button', {name: 'EVENT 맨 아래로 이동'}));
+  expect(onChange).toHaveBeenLastCalledWith({...config, bars: ['CATEGORY', 'OPEN_STATUS', 'EVENT']});
 });

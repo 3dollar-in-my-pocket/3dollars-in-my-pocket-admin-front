@@ -47,7 +47,8 @@ const keyOf = (section: SectionLayoutDraft) => section.sectionId.trim();
 export const diffSectionLayouts = (
   before: SectionLayoutDraft[],
   after: SectionLayoutDraft[],
-  enumLabels: EnumLabels = {}
+  enumLabels: EnumLabels = {},
+  compareOrder = true
 ): SectionLayoutDiff => {
   const beforeByKey = new Map(before.map((section, index) => [keyOf(section), {section, index}]));
   const afterByKey = new Map(after.map((section, index) => [keyOf(section), {section, index}]));
@@ -105,7 +106,7 @@ export const diffSectionLayouts = (
       });
     }
 
-    const moved = previous.index !== index;
+    const moved = compareOrder && previous.index !== index;
     const status: SectionDiffStatus = changes.length > 0
       ? 'updated'
       : moved ? 'moved' : 'unchanged';

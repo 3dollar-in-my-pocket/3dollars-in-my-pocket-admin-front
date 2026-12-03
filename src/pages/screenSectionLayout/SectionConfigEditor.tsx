@@ -237,40 +237,45 @@ const OrderedListInput: React.FC<OrderedListInputProps> = ({
         <ol className="section-config__ordered-list" aria-label={`${field.label} 순서`}>
           {selected.map((item, index) => {
             const label = labelOf(item);
+            const lastIndex = selected.length - 1;
+            const moves = [
+              {label: '맨 위로', icon: 'bi-chevron-bar-up', to: 0, unavailable: index === 0},
+              {label: '위로', icon: 'bi-chevron-up', to: index - 1, unavailable: index === 0},
+              {label: '아래로', icon: 'bi-chevron-down', to: index + 1, unavailable: index === lastIndex},
+              {label: '맨 아래로', icon: 'bi-chevron-bar-down', to: lastIndex, unavailable: index === lastIndex},
+            ];
             return (
-              <li key={item} className="section-config__ordered-item">
+              <li key={item} className="section-config__ordered-item section-config__sortable-item">
                 <span className="section-config__ordered-index">{index + 1}</span>
                 <span className="section-config__ordered-label" title={item}>
                   {label}
                   {!isKnown(item) && <span className="text-danger ms-1">(지원하지 않는 값: {item})</span>}
                 </span>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-link p-0"
-                  disabled={disabled || index === 0}
-                  aria-label={`${label} 위로 이동`}
-                  onClick={() => move(index, index - 1)}
-                >
-                  <i className="bi bi-chevron-up"/>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-link p-0"
-                  disabled={disabled || index === selected.length - 1}
-                  aria-label={`${label} 아래로 이동`}
-                  onClick={() => move(index, index + 1)}
-                >
-                  <i className="bi bi-chevron-down"/>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-link p-0 text-danger"
-                  disabled={disabled}
-                  aria-label={`${label} 빼기`}
-                  onClick={() => onChange(selected.filter((_, i) => i !== index))}
-                >
-                  <i className="bi bi-x-lg"/>
-                </button>
+                <div className="section-config__sort-actions" role="group" aria-label={`${label} 편집`}>
+                  {moves.map((action) => (
+                    <button
+                      key={action.label}
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={disabled || action.unavailable}
+                      aria-label={`${label} ${action.label} 이동`}
+                      title={`${action.label} 이동`}
+                      onClick={() => move(index, action.to)}
+                    >
+                      <i className={`bi ${action.icon}`} aria-hidden="true"/>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger"
+                    disabled={disabled}
+                    aria-label={`${label} 빼기`}
+                    title="빼기"
+                    onClick={() => onChange(selected.filter((_, i) => i !== index))}
+                  >
+                    <i className="bi bi-x-lg" aria-hidden="true"/>
+                  </button>
+                </div>
               </li>
             );
           })}
@@ -341,8 +346,8 @@ const CarouselPlacementListInput: React.FC<CarouselPlacementListInputProps> = ({
             const available = options.filter((option) =>
               option.value === placement.carouselId || !usedIds.includes(option.value));
             return (
-              <li key={index} className="section-config__ordered-item">
-                <div className="section-config__number-input section-config__placement-position">
+              <li key={index} className="section-config__ordered-item section-config__placement">
+                <div className="section-config__number-input">
                   <TextValueInput
                     id={`${id}-${index}-position`}
                     value={placement.position}
@@ -354,7 +359,7 @@ const CarouselPlacementListInput: React.FC<CarouselPlacementListInputProps> = ({
                     invalid={invalid}
                     onChange={(position) => update(index, {position: position as number | undefined})}
                   />
-                  <span className="small text-body-secondary">번째</span>
+                  <span className="small text-body-secondary text-nowrap">번째</span>
                 </div>
                 <select
                   className={`form-select form-select-sm ${invalid ? 'is-invalid' : ''}`}
@@ -477,7 +482,7 @@ const ConfigFieldInput: React.FC<ConfigFieldInputProps> = ({id, field, value, di
           value={value}
           parse={parseNumberList}
           format={formatNumberList}
-          inputMode="numeric"
+          inputMode="text"
           placeholder="예: 3, 8"
           disabled={disabled}
           invalid={invalid}
@@ -538,15 +543,24 @@ interface FieldGroup {
   fields: SectionConfigFieldMeta[];
 }
 
-/** 같은 group 값을 가진 연속된 필드끼리 묶습니다. 필드 순서는 그대로 유지합니다. */
+/** 같은 상위 묶음의 연속된 필드를 묶습니다. 필드 순서는 그대로 유지합니다. */
 const groupFields = (fields: SectionConfigFieldMeta[]): FieldGroup[] =>
   fields.reduce<FieldGroup[]>((groups, field) => {
     const last = groups[groups.length - 1];
-    if (last && last.group === field.group) {
+    const group = field.parentGroup ?? field.group;
+    if (last && last.group === group) {
       last.fields.push(field);
     } else {
-      groups.push({group: field.group, fields: [field]});
+      groups.push({group, fields: [field]});
     }
+    return groups;
+  }, []);
+
+const groupNestedFields = (fields: SectionConfigFieldMeta[]): FieldGroup[] =>
+  fields.reduce<FieldGroup[]>((groups, field) => {
+    const last = groups[groups.length - 1];
+    if (last && last.group === field.group) last.fields.push(field);
+    else groups.push({group: field.group, fields: [field]});
     return groups;
   }, []);
 
@@ -621,43 +635,90 @@ const SectionConfigEditor: React.FC<SectionConfigEditorProps> = ({
       )}
 
       {configMeta && !isUnsupported && hasFields && (
-        <div className="section-config__fields">
-          {groupFields(configMeta.fields).map(({group, fields}, index) => {
-            const rows = fields.map((field) => {
-              const id = `config-${sectionKey}-${field.name}`;
-              return (
-                <div key={field.name} className="section-config__field">
-                  <label className="small" htmlFor={id} title={field.name}>
-                    {field.label}
-                    {field.isRequired && <span className="text-danger ms-1">*</span>}
-                  </label>
-                  <div className="section-config__control">
-                    <ConfigFieldInput
-                      id={id}
-                      field={field}
-                      value={config?.[field.name]}
-                      disabled={disabled}
-                      invalid={error?.field === field.name}
-                      onChange={(value) => onChange({
-                        ...(config ?? {type: configMeta.type}),
-                        type: configMeta.type,
-                        [field.name]: value,
-                      })}
-                    />
-                    {field.description && <span className="form-text">{field.description}</span>}
+        <div className={configMeta.guide ? "section-config__with-guide" : undefined}>
+          <div className="section-config__fields">
+            {groupFields(configMeta.fields).map(({group, fields}, index) => {
+              const renderRows = (rowFields: SectionConfigFieldMeta[]) => rowFields.map((field) => {
+                const id = `config-${sectionKey}-${field.name}`;
+                return (
+                  <div
+                    key={field.name}
+                    className={field.valueType === 'CAROUSEL_PLACEMENT_LIST'
+                      ? 'section-config__field section-config__field--wide'
+                      : 'section-config__field'}
+                  >
+                    <label className="small" htmlFor={id} title={field.name}>
+                      {field.label}
+                      {field.isRequired && <span className="text-danger ms-1">*</span>}
+                    </label>
+                    <div className="section-config__control">
+                      <ConfigFieldInput
+                        id={id}
+                        field={field}
+                        value={config?.[field.name]}
+                        disabled={disabled}
+                        invalid={error?.field === field.name}
+                        onChange={(value) => onChange({
+                          ...(config ?? {type: configMeta.type}),
+                          type: configMeta.type,
+                          [field.name]: value,
+                        })}
+                      />
+                      {field.description && (
+                        <span className="form-text">{field.description}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
+                );
+              });
+              const nestedGroups = groupNestedFields(fields.filter((field) => field.parentGroup));
+              const rows = renderRows(fields.filter((field) => !field.parentGroup));
+              const nestedContent = nestedGroups.map((nestedGroup, nestedIndex) => (
+                <fieldset
+                  key={`nested-${nestedIndex}`}
+                  className="section-config__group section-config__group--nested"
+                >
+                  <legend className="section-config__group-title">{nestedGroup.group}</legend>
+                  {renderRows(nestedGroup.fields)}
+                </fieldset>
+              ));
+              return group ? (
+                <fieldset key={`group-${index}`} className="section-config__group">
+                  <legend className="section-config__group-title">{group}</legend>
+                  {rows}
+                  {nestedContent}
+                </fieldset>
+              ) : (
+                <React.Fragment key={`group-${index}`}>{rows}</React.Fragment>
               );
-            });
-            return group ? (
-              <fieldset key={`group-${index}`} className="section-config__group">
-                <legend className="section-config__group-title">{group}</legend>
-                {rows}
-              </fieldset>
-            ) : (
-              <React.Fragment key={`group-${index}`}>{rows}</React.Fragment>
-            );
-          })}
+            })}
+          </div>
+          {configMeta.guide && (
+            <aside className="section-config__guide small" aria-label={configMeta.guide.title}>
+              <div className="fw-semibold">{configMeta.guide.title}</div>
+              {configMeta.guide.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {configMeta.guide.examples?.map(({label, items, note, vertical, containerLabel}) => (
+                <figure key={label} className="section-config__example">
+                  <figcaption>{label}</figcaption>
+                  <div className={containerLabel ? 'section-config__example-container' : undefined}>
+                    {containerLabel && <div className="text-body-secondary mb-1">{containerLabel}</div>}
+                    <ol
+                      className={`section-config__example-items${vertical ? ' is-vertical' : ''}`}
+                      role="list"
+                    >
+                      {items.map((item, index) => (
+                        <li key={item}>
+                          {index > 0 && <span aria-hidden="true">{vertical ? '↓' : '→'}</span>}
+                          <span className="section-config__example-card">{item}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  {note && <p className="text-body-secondary">{note}</p>}
+                </figure>
+              ))}
+            </aside>
+          )}
         </div>
       )}
 

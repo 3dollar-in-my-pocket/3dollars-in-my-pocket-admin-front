@@ -255,6 +255,9 @@ describe('useSectionLayoutDraft', () => {
         adPositions: [],
         advertisementPositions: [],
         carouselPlacements: [],
+        cardAdPositions: [],
+        cardAdvertisementPositions: [],
+        cardAdvertisementCarouselIds: [],
       });
       expect(result.current.isDirty).toBe(true);
     });
@@ -271,7 +274,55 @@ describe('useSectionLayoutDraft', () => {
       const section = result.current.sections[2];
       expect(section.sectionId).toBe('HOME_LIST');
       expect(section.marginBottom).toBe(0);
-      expect(section.config).toEqual(homeList.config);
+      expect(section.config).toEqual({
+        ...homeList.config,
+        cardAdPositions: [],
+        cardAdvertisementPositions: [],
+        cardAdvertisementCarouselIds: [],
+      });
+    });
+
+    it('주변 가게 카드 광고를 바꿔도 기존 설정과 다른 섹션을 전체 저장 요청에 포함한다', () => {
+      const config = {
+        type: 'HOME_LIST',
+        pageSize: 20,
+        adPositions: [4],
+        carouselPlacements: [{position: 3, carouselId: 'STORE_RANKING'}],
+      };
+      const list = {...layout(1, 'HOME_LIST', 'HOME_LIST', 100), config};
+      const curation = {
+        ...layout(2, 'HOME_CURATION', 'HOME_CURATION', 200),
+        config: {type: 'HOME_CURATION', cardAdPositions: [8]},
+      };
+      const {result} = renderHook(() => useSectionLayoutDraft());
+      act(() => result.current.reset([list, curation], homeSectionTypes));
+      const before = result.current.toRequest();
+      const cardAds = {
+        cardAdPositions: [3],
+        cardAdvertisementPositions: [1],
+        cardAdvertisementCarouselIds: ['STORE_RANKING'],
+      };
+      act(() => result.current.updateSection(2, {config: {...config, ...cardAds}}));
+
+      const expected = before.map((item) => item.sectionType === 'HOME_LIST'
+        ? {...item, config: {...config, ...cardAds}}
+        : item);
+      expect(result.current.toRequest()).toEqual(expected);
+    });
+
+    it('저장 순서와 숨겨진 고정값이 달라도 편집하지 않은 홈 섹션은 변경으로 표시하지 않는다', () => {
+      const layouts = homeSectionTypes.map((meta, index) => ({
+        ...layout(index + 1, meta.value, `legacy-${index}`, homeSectionTypes.length - index),
+        marginBottom: 16,
+      }));
+      const {result} = renderHook(() => useSectionLayoutDraft());
+      act(() => result.current.reset(layouts, homeSectionTypes));
+
+      expect(result.current.savedSections).toEqual(result.current.sections);
+      expect(result.current.isDirty).toBe(false);
+
+      act(() => result.current.updateSection(0, {isVisible: false}));
+      expect(result.current.isDirty).toBe(true);
     });
   });
 
@@ -337,6 +388,8 @@ describe('useSectionLayoutDraft', () => {
       expect(result.current.sections[0].config).toEqual({
         type: 'HOME_CURATION',
         cardAdPositions: [3],
+        cardAdvertisementPositions: [],
+        cardAdvertisementCarouselIds: [],
         carouselIds: ['STORE_RANKING', 'NATIONWIDE_STORE_RANKING'],
       });
       expect(result.current.isDirty).toBe(false);
