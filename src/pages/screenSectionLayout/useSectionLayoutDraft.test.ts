@@ -273,6 +273,21 @@ describe('useSectionLayoutDraft', () => {
       expect(section.marginBottom).toBe(0);
       expect(section.config).toEqual(homeList.config);
     });
+
+    it('저장 순서와 숨겨진 고정값이 달라도 편집하지 않은 홈 섹션은 변경으로 표시하지 않는다', () => {
+      const layouts = homeSectionTypes.map((meta, index) => ({
+        ...layout(index + 1, meta.value, `legacy-${index}`, homeSectionTypes.length - index),
+        marginBottom: 16,
+      }));
+      const {result} = renderHook(() => useSectionLayoutDraft());
+      act(() => result.current.reset(layouts, homeSectionTypes));
+
+      expect(result.current.savedSections).toEqual(result.current.sections);
+      expect(result.current.isDirty).toBe(false);
+
+      act(() => result.current.updateSection(0, {isVisible: false}));
+      expect(result.current.isDirty).toBe(true);
+    });
   });
 
   describe('HOME_FILTER bars 전환', () => {

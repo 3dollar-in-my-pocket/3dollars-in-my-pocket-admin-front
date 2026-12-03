@@ -131,8 +131,8 @@ const ScreenSectionLayoutManagement = () => {
 
   /** 마지막 저장 상태와 현재 편집 상태의 차이 */
   const diff = useMemo(
-    () => diffSectionLayouts(savedSections, sections, enumLabels),
-    [savedSections, sections, enumLabels]
+    () => diffSectionLayouts(savedSections, sections, enumLabels, !fixedLayout),
+    [savedSections, sections, enumLabels, fixedLayout]
   );
 
   /** 미리보기가 없는 화면에서 보여줄 섹션 바로가기 */
