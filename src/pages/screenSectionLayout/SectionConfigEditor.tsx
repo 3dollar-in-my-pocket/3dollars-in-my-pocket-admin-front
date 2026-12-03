@@ -543,15 +543,24 @@ interface FieldGroup {
   fields: SectionConfigFieldMeta[];
 }
 
-/** 같은 group 값을 가진 연속된 필드끼리 묶습니다. 필드 순서는 그대로 유지합니다. */
+/** 같은 상위 묶음의 연속된 필드를 묶습니다. 필드 순서는 그대로 유지합니다. */
 const groupFields = (fields: SectionConfigFieldMeta[]): FieldGroup[] =>
   fields.reduce<FieldGroup[]>((groups, field) => {
     const last = groups[groups.length - 1];
-    if (last && last.group === field.group) {
+    const group = field.parentGroup ?? field.group;
+    if (last && last.group === group) {
       last.fields.push(field);
     } else {
-      groups.push({group: field.group, fields: [field]});
+      groups.push({group, fields: [field]});
     }
+    return groups;
+  }, []);
+
+const groupNestedFields = (fields: SectionConfigFieldMeta[]): FieldGroup[] =>
+  fields.reduce<FieldGroup[]>((groups, field) => {
+    const last = groups[groups.length - 1];
+    if (last && last.group === field.group) last.fields.push(field);
+    else groups.push({group: field.group, fields: [field]});
     return groups;
   }, []);
 
@@ -629,7 +638,7 @@ const SectionConfigEditor: React.FC<SectionConfigEditorProps> = ({
         <div className={configMeta.guide ? "section-config__with-guide" : undefined}>
           <div className="section-config__fields">
             {groupFields(configMeta.fields).map(({group, fields}, index) => {
-              const rows = fields.map((field) => {
+              const renderRows = (rowFields: SectionConfigFieldMeta[]) => rowFields.map((field) => {
                 const id = `config-${sectionKey}-${field.name}`;
                 return (
                   <div
@@ -662,10 +671,22 @@ const SectionConfigEditor: React.FC<SectionConfigEditorProps> = ({
                   </div>
                 );
               });
+              const nestedGroups = groupNestedFields(fields.filter((field) => field.parentGroup));
+              const rows = renderRows(fields.filter((field) => !field.parentGroup));
+              const nestedContent = nestedGroups.map((nestedGroup, nestedIndex) => (
+                <fieldset
+                  key={`nested-${nestedIndex}`}
+                  className="section-config__group section-config__group--nested"
+                >
+                  <legend className="section-config__group-title">{nestedGroup.group}</legend>
+                  {renderRows(nestedGroup.fields)}
+                </fieldset>
+              ));
               return group ? (
                 <fieldset key={`group-${index}`} className="section-config__group">
                   <legend className="section-config__group-title">{group}</legend>
                   {rows}
+                  {nestedContent}
                 </fieldset>
               ) : (
                 <React.Fragment key={`group-${index}`}>{rows}</React.Fragment>

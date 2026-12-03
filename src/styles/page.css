@@ -2459,6 +2459,12 @@ table.data-table .num {
   color: var(--page-text);
 }
 
+.section-config__group--nested {
+  margin-inline-start: 1rem;
+  border-style: dashed;
+  background: var(--bs-tertiary-bg);
+}
+
 .section-config__field {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
@@ -2515,6 +2521,8 @@ table.data-table .num {
 
 .section-config__example {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.375rem;
   margin: 0;
   padding-top: 0.5rem;
@@ -2558,6 +2566,11 @@ table.data-table .num {
 
 .section-config__example-container .section-config__example-items {
   flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.section-config__example-container .section-config__example-card {
+  white-space: nowrap;
 }
 
 .section-config__example-card {

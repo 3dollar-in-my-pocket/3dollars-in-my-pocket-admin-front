@@ -16,10 +16,9 @@ export interface ScreenApplicationOption {
   enabled: boolean;
 }
 
-/** UI 구성 관리 대상 앱. 사장님앱은 서버 준비 전까지 비활성 상태로 둡니다. */
 export const SCREEN_APPLICATIONS: ScreenApplicationOption[] = [
   {value: 'USER', label: '유저앱', enabled: true},
-  {value: 'BOSS', label: '사장님앱', enabled: false},
+  {value: 'BOSS', label: '사장님앱', enabled: true},
 ];
 
 export const DEFAULT_SCREEN_APPLICATION = 'USER';
@@ -27,8 +26,11 @@ export const DEFAULT_SCREEN_APPLICATION = 'USER';
 /** 메타데이터 조회 전 초기 상태에서 사용하는 화면 코드입니다. 탭 목록에서도 맨 앞에 둡니다. */
 export const DEFAULT_SCREEN_TYPE: ScreenType = 'HOME';
 
-/** 미리보기를 보여주지 않는 화면. HOME은 지도·바텀시트 구조라 세로 블록 미리보기가 실제 화면과 맞지 않습니다. */
-export const SCREENS_WITHOUT_PREVIEW: ScreenType[] = ['HOME'];
+/**
+ * 미리보기를 보여주지 않는 화면. 세로 블록 미리보기가 실제 화면과 맞지 않습니다.
+ * HOME은 지도·바텀시트 구조이고, BOTTOM_NAVIGATION은 탭 노출 설정만 관리합니다.
+ */
+export const SCREENS_WITHOUT_PREVIEW: ScreenType[] = ['HOME', 'BOTTOM_NAVIGATION'];
 
 /** 화면 탭 순서. 기본 화면(HOME)을 맨 앞에 두고 나머지는 서버 응답 순서를 유지합니다. */
 export const orderScreenTypes = (screens: ScreenTypeMeta[]): ScreenTypeMeta[] => [
@@ -191,9 +193,32 @@ const adHeightField = (name: string, label: string): SectionConfigFieldMeta =>
 const inGroup = (group: string, fields: SectionConfigFieldMeta[]): SectionConfigFieldMeta[] =>
   fields.map((field) => ({...field, group}));
 
+const carouselCardAdFields: SectionConfigFieldMeta[] = [
+  ...inGroup('카드 애드몹', [
+    {...positionsField('cardAdPositions'), label: '애드몹 배치 위치', defaultValue: []},
+  ]),
+  ...inGroup('카드 자체 광고', [
+    {...positionsField('cardAdvertisementPositions'), label: '자체 광고 배치 위치', defaultValue: []},
+    {
+      ...stringListField(
+        'cardAdvertisementCarouselIds',
+        '자체 광고 적용 캐러셀',
+        'HomeCurationCarouselType',
+        10,
+        '선택한 캐러셀에만 자체 광고가 표시됩니다.'
+      ),
+      defaultValue: [],
+    },
+  ]),
+];
+
+const CAROUSEL_CARD_AD_GUIDE =
+  '카드 광고는 광고 삽입 전 캐러셀 안의 가게 카드 순번을 1부터 셉니다. '
+  + '같은 위치에 자체 광고가 채워지면 애드몹보다 우선합니다. 처음 불러올 때와 카테고리를 바꿀 때 모두 적용됩니다.';
+
 /** 그룹 밖(오류 메시지, 변경 비교 요약)에서 쓰는 필드 이름. 예: "카드 애드몹 배치 위치" */
 export const getConfigFieldFullLabel = (field: SectionConfigFieldMeta): string =>
-  field.group ? `${field.group} ${field.label}` : field.label;
+  [field.parentGroup, field.group, field.label].filter(Boolean).join(' ');
 
 const EMPTY_CONFIG: SectionConfigMeta = {type: 'EMPTY', label: '추가 설정 없음', fields: []};
 
@@ -244,6 +269,8 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
           '광고와 캐러셀(큐레이션)을 넣기 전의 가게 순번을 1부터 셉니다. 3을 입력하면 세 번째 가게 앞에 표시됩니다.',
           '광고는 가게 수까지, 캐러셀은 가게 수 + 1까지 표시됩니다. 그보다 큰 위치에는 표시되지 않습니다.',
           '같은 위치에서는 광고 → 캐러셀 → 가게 순으로 표시됩니다. 자체 광고와 애드몹이 겹치면 자체 광고가 우선합니다.',
+          '캐러셀 내부에 광고를 표시하려면 먼저 목록 캐러셀에 해당 캐러셀을 추가하세요.',
+          CAROUSEL_CARD_AD_GUIDE,
         ],
         examples: [
           {
@@ -254,6 +281,11 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
             label: '가게 3곳일 때 광고, 4번으로 설정시',
             items: ['가게 1', '가게 2', '가게 3', '캐러셀'],
             note: '광고는 배치 위치(4번)가 가게 수(3곳)보다 커서 표시되지 않습니다.',
+          },
+          {
+            label: '카드 자체 광고 1번, 카드 애드몹 3번',
+            items: ['자체 광고', '가게 1', '가게 2', '애드몹', '가게 3'],
+            containerLabel: '자체 광고 대상으로 선택한 랭킹 캐러셀',
           },
         ],
       },
@@ -274,9 +306,13 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
             isRequired: false,
             min: 1,
             enumName: 'HomeCurationCarouselType',
-            description: '추가한 캐러셀만 표시됩니다.',
           },
         ]),
+        ...carouselCardAdFields.map((field) => ({
+          ...field,
+          parentGroup: '목록 캐러셀',
+          group: '캐러셀 카드',
+        })),
       ],
     },
   ],
@@ -288,7 +324,7 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
         title: '배치 위치 안내',
         paragraphs: [
           '캐러셀 애드몹은 실제로 표시할 캐러셀을 확정한 뒤, 그 목록에서 지정한 위치에 표시됩니다.',
-          '카드 애드몹과 카드 자체 광고는 각 캐러셀 안의 카드 목록에 배치됩니다. 처음 불러올 때와 카테고리를 바꿀 때 모두 적용됩니다.',
+          CAROUSEL_CARD_AD_GUIDE,
         ],
         examples: [
           {label: '캐러셀 애드몹 2번', items: ['캐러셀 1', '애드몹', '캐러셀 2'], vertical: true},
@@ -317,19 +353,7 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
           positionsField('carouselAdPositions'),
           adHeightField('carouselAdHeight', '영역 높이'),
         ]),
-        ...inGroup('카드 애드몹', [
-          positionsField('cardAdPositions'),
-        ]),
-        ...inGroup('카드 자체 광고', [
-          positionsField('cardAdvertisementPositions'),
-          stringListField(
-            'cardAdvertisementCarouselIds',
-            '적용 캐러셀',
-            'HomeCurationCarouselType',
-            10,
-            '선택한 캐러셀에만 자체 광고가 표시됩니다.'
-          ),
-        ]),
+        ...carouselCardAdFields,
       ],
     },
   ],
@@ -355,6 +379,32 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
           },
           integerField('adHeight', '영역 높이', 1, 200, {unit: 'pt', presets: [50, 100, 150, 200], defaultValue: 50}),
         ]),
+      ],
+    },
+  ],
+  BOTTOM_NAVIGATION_TABS: [
+    {
+      type: 'BOTTOM_NAVIGATION_TABS',
+      label: '하단 탭 설정',
+      fields: [
+        {
+          ...booleanField('eventTabEnabled', '이벤트 탭 노출'),
+          description: '가게 제보와 커뮤니티 사이에 이벤트 탭을 표시합니다. 저장된 설정이 없으면 '
+            + 'USER_APP_BOTTOM_NAVIGATION_EVENT_TAB_ENABLE 정책값이 적용됩니다.',
+        },
+      ],
+    },
+  ],
+  BOSS_BOTTOM_NAVIGATION_TABS: [
+    {
+      type: 'BOSS_BOTTOM_NAVIGATION_TABS',
+      label: '하단 탭 설정',
+      fields: [
+        {
+          ...booleanField('aiRecommendTabsEnabled', 'AI 추천 탭 노출'),
+          description: '사장님 개인 AI 추천 설정도 켜져 있어야 표시됩니다. 저장된 설정이 없으면 '
+            + 'BOSS_APP_AI_RECOMMEND_TABS_ENABLE 정책값이 적용됩니다.',
+        },
       ],
     },
   ],

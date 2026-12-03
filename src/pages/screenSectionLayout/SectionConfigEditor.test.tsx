@@ -24,7 +24,7 @@ it('적용 캐러셀은 서버 enum의 표시명으로 보여주고 선택한 �
   };
   const {rerender} = render(<SectionConfigEditor {...props}/>);
 
-  const group = () => within(screen.getByRole('group', {name: '적용 캐러셀'}));
+  const group = () => within(screen.getByRole('group', {name: '자체 광고 적용 캐러셀'}));
   await screen.findAllByRole('button', {name: /서버의 새 캐러셀/});
   const option = group().getByRole('button', {name: '서버의 새 캐러셀'});
   expect(screen.queryByRole('button', {name: /최근 인기 간식/})).not.toBeInTheDocument();
