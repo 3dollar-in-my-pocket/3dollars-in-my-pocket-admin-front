@@ -389,8 +389,7 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
       fields: [
         {
           ...booleanField('eventTabEnabled', '이벤트 탭 노출'),
-          description: '가게 제보와 커뮤니티 사이에 이벤트 탭을 표시합니다. 저장된 설정이 없으면 '
-            + 'USER_APP_BOTTOM_NAVIGATION_EVENT_TAB_ENABLE 정책값이 적용됩니다.',
+          description: '가게 제보와 커뮤니티 사이에 이벤트 탭을 표시합니다',
         },
       ],
     },
@@ -402,8 +401,7 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
       fields: [
         {
           ...booleanField('aiRecommendTabsEnabled', 'AI 추천 탭 노출'),
-          description: '사장님 개인 AI 추천 설정도 켜져 있어야 표시됩니다. 저장된 설정이 없으면 '
-            + 'BOSS_APP_AI_RECOMMEND_TABS_ENABLE 정책값이 적용됩니다.',
+          description: '사장님 개인 AI 추천 설정도 켜져 있어야 표시됩니다',
         },
       ],
     },
