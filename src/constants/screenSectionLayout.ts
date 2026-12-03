@@ -240,28 +240,34 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
     {
       type: 'HOME_LIST',
       label: '홈 목록 설정',
+      guide: {
+        title: '배치 위치 안내',
+        paragraphs: [
+          '광고와 캐러셀(큐레이션)을 넣기 전의 가게 순번을 1부터 셉니다. 3을 입력하면 세 번째 가게 앞에 표시됩니다.',
+          '가게가 3곳일 때\n'
+            + '3번 · 가게 ① → 가게 ② → 광고 → 캐러셀 → 가게 ③\n'
+            + '4번 · 가게 ① → 가게 ② → 가게 ③ → 캐러셀',
+          '광고는 가게 수까지, 캐러셀은 가게 수 + 1까지 표시됩니다. 그보다 큰 위치에는 표시되지 않습니다.',
+          '같은 위치에서는 광고 → 캐러셀 → 가게 순으로 표시됩니다. 자체 광고와 애드몹이 겹치면 자체 광고가 우선합니다.',
+        ],
+      },
       fields: [
         integerField('pageSize', '한 번에 불러올 가게 수', 1, undefined, {unit: '개'}),
         ...inGroup('목록 애드몹', [
-          positionsField('adPositions', '삽입 위치'),
+          positionsField('adPositions', '배치 위치'),
           adHeightField('adHeight', '영역 높이'),
         ]),
         ...inGroup('목록 자체 광고', [
-          {
-            ...positionsField('advertisementPositions', '삽입 위치'),
-            description: ADVERTISEMENT_POSITIONS_DESCRIPTION,
-          },
+          positionsField('advertisementPositions', '배치 위치'),
         ]),
         ...inGroup('목록 캐러셀', [
           {
             name: 'carouselPlacements',
-            label: '배치',
+            label: '배치 위치',
             valueType: 'CAROUSEL_PLACEMENT_LIST',
             isRequired: false,
             min: 1,
             enumName: 'HomeCurationCarouselType',
-            description: '첫 페이지에만 적용. 위치는 광고를 포함한 최종 목록 기준이며, '
-              + '캐러셀이 광고보다 앞에 오면 광고가 한 칸씩 밀립니다. 비어 있으면 미노출',
           },
         ]),
       ],

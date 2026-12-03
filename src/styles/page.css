@@ -2463,6 +2463,41 @@ table.data-table .num {
   max-width: 24rem;
 }
 
+.section-config__field--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.section-config__field--wide > .section-config__control {
+  max-width: none;
+}
+
+.section-config__with-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.section-config__with-guide > .section-config__fields {
+  flex: 2 1 28rem;
+  min-width: 0;
+}
+
+.section-config__guide {
+  flex: 1 1 17rem;
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--page-border);
+  border-radius: 0.375rem;
+}
+
+.section-config__guide p {
+  margin: 0;
+  white-space: pre-line;
+}
+
 @media (max-width: 575.98px) {
   .section-config__field {
     grid-template-columns: minmax(0, 1fr);
@@ -2539,9 +2574,27 @@ table.data-table .num {
   overflow-wrap: anywhere;
 }
 
-.section-config__placement-position {
-  flex: 0 0 auto;
-  width: 6.5rem;
+.section-config__placements {
+  container-type: inline-size;
+}
+
+.section-config__placement {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+}
+
+@container (max-width: 20rem) {
+  .section-config__placement {
+    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto;
+  }
+
+  .section-config__placement > .form-select {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  .section-config__placement > button {
+    grid-area: 1 / 3;
+  }
 }
 
 .section-row__actions {

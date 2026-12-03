@@ -333,7 +333,7 @@ const CarouselPlacementListInput: React.FC<CarouselPlacementListInputProps> = ({
   return (
     <div id={id} className={`section-config__ordered ${invalid ? 'is-invalid' : ''}`}>
       {placements.length > 0 && (
-        <ul className="section-config__ordered-list" aria-label={field.label}>
+        <ul className="section-config__ordered-list section-config__placements" aria-label={field.label}>
           {placements.map((placement, index) => {
             const rowLabel = `${field.label} ${index + 1}번째`;
             const isUnknown = placement.carouselId !== ''
@@ -341,8 +341,8 @@ const CarouselPlacementListInput: React.FC<CarouselPlacementListInputProps> = ({
             const available = options.filter((option) =>
               option.value === placement.carouselId || !usedIds.includes(option.value));
             return (
-              <li key={index} className="section-config__ordered-item">
-                <div className="section-config__number-input section-config__placement-position">
+              <li key={index} className="section-config__ordered-item section-config__placement">
+                <div className="section-config__number-input">
                   <TextValueInput
                     id={`${id}-${index}-position`}
                     value={placement.position}
@@ -621,43 +621,58 @@ const SectionConfigEditor: React.FC<SectionConfigEditorProps> = ({
       )}
 
       {configMeta && !isUnsupported && hasFields && (
-        <div className="section-config__fields">
-          {groupFields(configMeta.fields).map(({group, fields}, index) => {
-            const rows = fields.map((field) => {
-              const id = `config-${sectionKey}-${field.name}`;
-              return (
-                <div key={field.name} className="section-config__field">
-                  <label className="small" htmlFor={id} title={field.name}>
-                    {field.label}
-                    {field.isRequired && <span className="text-danger ms-1">*</span>}
-                  </label>
-                  <div className="section-config__control">
-                    <ConfigFieldInput
-                      id={id}
-                      field={field}
-                      value={config?.[field.name]}
-                      disabled={disabled}
-                      invalid={error?.field === field.name}
-                      onChange={(value) => onChange({
-                        ...(config ?? {type: configMeta.type}),
-                        type: configMeta.type,
-                        [field.name]: value,
-                      })}
-                    />
-                    {field.description && <span className="form-text">{field.description}</span>}
+        <div className={configMeta.guide ? "section-config__with-guide" : undefined}>
+          <div className="section-config__fields">
+            {groupFields(configMeta.fields).map(({group, fields}, index) => {
+              const rows = fields.map((field) => {
+                const id = `config-${sectionKey}-${field.name}`;
+                return (
+                  <div
+                    key={field.name}
+                    className={field.valueType === 'CAROUSEL_PLACEMENT_LIST'
+                      ? 'section-config__field section-config__field--wide'
+                      : 'section-config__field'}
+                  >
+                    <label className="small" htmlFor={id} title={field.name}>
+                      {field.label}
+                      {field.isRequired && <span className="text-danger ms-1">*</span>}
+                    </label>
+                    <div className="section-config__control">
+                      <ConfigFieldInput
+                        id={id}
+                        field={field}
+                        value={config?.[field.name]}
+                        disabled={disabled}
+                        invalid={error?.field === field.name}
+                        onChange={(value) => onChange({
+                          ...(config ?? {type: configMeta.type}),
+                          type: configMeta.type,
+                          [field.name]: value,
+                        })}
+                      />
+                      {field.description && (
+                        <span className="form-text">{field.description}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
+                );
+              });
+              return group ? (
+                <fieldset key={`group-${index}`} className="section-config__group">
+                  <legend className="section-config__group-title">{group}</legend>
+                  {rows}
+                </fieldset>
+              ) : (
+                <React.Fragment key={`group-${index}`}>{rows}</React.Fragment>
               );
-            });
-            return group ? (
-              <fieldset key={`group-${index}`} className="section-config__group">
-                <legend className="section-config__group-title">{group}</legend>
-                {rows}
-              </fieldset>
-            ) : (
-              <React.Fragment key={`group-${index}`}>{rows}</React.Fragment>
-            );
-          })}
+            })}
+          </div>
+          {configMeta.guide && (
+            <aside className="section-config__guide small" aria-label={configMeta.guide.title}>
+              <div className="fw-semibold">{configMeta.guide.title}</div>
+              {configMeta.guide.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </aside>
+          )}
         </div>
       )}
 

@@ -73,6 +73,7 @@ export interface SectionConfigMeta {
   /** 설정 타입 선택 시 보여줄 이름 */
   label: string;
   fields: SectionConfigFieldMeta[];
+  guide?: {title: string; paragraphs: string[]};
 }
 
 /** 섹션 메타 정보 */
