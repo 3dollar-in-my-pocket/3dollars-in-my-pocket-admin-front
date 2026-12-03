@@ -4,6 +4,7 @@ import {PUSH_OS_PLATFORM, PushOsPlatform} from '@/types/device';
 import UserSearch, {PushSearchUser, PushSelectedUser} from './UserSearch';
 import applicationApi, {AppScheme} from '@/api/applicationApi';
 import SectionCard from '@/components/common/SectionCard';
+import {fillDeepLinkPath} from '@/utils/deepLinkUtils';
 import {AD_BODY_SUFFIX, AD_TITLE_PREFIX, AdNoticeStatus, isMarketingPush} from '@/utils/pushUtils';
 
 interface PushFormFieldsProps {
@@ -165,11 +166,7 @@ const PushFormFields = ({
     const allFilled = Object.values(newParams).every(v => v.trim() !== '');
     if (allFilled) {
       // 플레이스홀더를 실제 값으로 치환
-      let finalPath = selectedScheme;
-      Object.entries(newParams).forEach(([key, val]) => {
-        finalPath = finalPath.replace(`{{${key}}}`, val);
-      });
-      updateFormData('path', finalPath);
+      updateFormData('path', fillDeepLinkPath(selectedScheme, newParams));
     } else {
       updateFormData('path', '');
     }
