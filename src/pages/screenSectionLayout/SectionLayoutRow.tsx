@@ -43,6 +43,7 @@ interface SectionLayoutRowProps {
   isDragging: boolean;
   /** 미리보기에서 선택된 행. 양쪽을 같이 강조해 어느 블록인지 연결해줍니다. */
   isActive: boolean;
+  hidden?: boolean;
   dropPosition?: 'before' | 'after';
   onDragStart: () => void;
   onDragEnd: () => void;
@@ -77,6 +78,7 @@ const SectionLayoutRow: React.FC<SectionLayoutRowProps> = ({
                                                              orderable,
                                                              isDragging,
                                                              isActive,
+                                                             hidden,
                                                              dropPosition,
                                                              onDragStart,
                                                              onDragEnd,
@@ -117,6 +119,7 @@ const SectionLayoutRow: React.FC<SectionLayoutRowProps> = ({
 
   const rowClassName = [
     'section-row',
+    hidden ? 'd-none' : '',
     section.isVisible ? '' : 'section-row--hidden',
     isActive ? 'section-row--active' : '',
     isDragging ? 'section-row--dragging' : '',

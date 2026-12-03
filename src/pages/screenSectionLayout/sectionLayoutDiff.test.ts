@@ -184,8 +184,8 @@ describe('diffSectionLayouts', () => {
     expect(diffSectionLayouts(before, reordered, labels).hasChanges).toBe(false);
     const change = findEntry(diffSectionLayouts(before, after, labels).entries, 'HOME_LIST')?.changes[0];
     expect(change?.before).toBe(
-      '홈 목록 설정 (목록 캐러셀 배치=[3: 주변 인기 TOP 10 (STORE_RANKING), 8: NATIONWIDE_STORE_RANKING])'
+      '홈 목록 설정 (목록 캐러셀 배치 위치=[3: 주변 인기 TOP 10 (STORE_RANKING), 8: NATIONWIDE_STORE_RANKING])'
     );
-    expect(change?.after).toBe('홈 목록 설정 (목록 캐러셀 배치=[])');
+    expect(change?.after).toBe('홈 목록 설정 (목록 캐러셀 배치 위치=[])');
   });
 });

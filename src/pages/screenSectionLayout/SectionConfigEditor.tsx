@@ -477,7 +477,7 @@ const ConfigFieldInput: React.FC<ConfigFieldInputProps> = ({id, field, value, di
           value={value}
           parse={parseNumberList}
           format={formatNumberList}
-          inputMode="numeric"
+          inputMode="text"
           placeholder="예: 3, 8"
           disabled={disabled}
           invalid={invalid}
@@ -671,6 +671,26 @@ const SectionConfigEditor: React.FC<SectionConfigEditorProps> = ({
             <aside className="section-config__guide small" aria-label={configMeta.guide.title}>
               <div className="fw-semibold">{configMeta.guide.title}</div>
               {configMeta.guide.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {configMeta.guide.examples?.map(({label, items, note, vertical, containerLabel}) => (
+                <figure key={label} className="section-config__example">
+                  <figcaption>{label}</figcaption>
+                  <div className={containerLabel ? 'section-config__example-container' : undefined}>
+                    {containerLabel && <div className="text-body-secondary mb-1">{containerLabel}</div>}
+                    <ol
+                      className={`section-config__example-items${vertical ? ' is-vertical' : ''}`}
+                      role="list"
+                    >
+                      {items.map((item, index) => (
+                        <li key={item}>
+                          {index > 0 && <span aria-hidden="true">{vertical ? '↓' : '→'}</span>}
+                          <span className="section-config__example-card">{item}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  {note && <p className="text-body-secondary">{note}</p>}
+                </figure>
+              ))}
             </aside>
           )}
         </div>

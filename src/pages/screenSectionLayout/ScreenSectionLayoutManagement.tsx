@@ -63,6 +63,7 @@ const ScreenSectionLayoutManagement = () => {
   const [showCompare, setShowCompare] = useState(false);
   // 미리보기 블록과 편집 행을 서로 연결해 강조하기 위한 선택 상태
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [homeSectionId, setHomeSectionId] = useState<string | null>(null);
 
   /*
    * 좁은 화면에서는 미리보기가 편집 목록 위로 쌓여 화면을 다 차지하므로 기본으로 접어둡니다.
@@ -92,6 +93,10 @@ const ScreenSectionLayoutManagement = () => {
   // 순서 편집을 지원하지 않는 화면은 섹션 구성이 고정되어 섹션별 노출 여부와 설정값만 편집합니다.
   const fixedLayout = screenMeta?.supportsSectionOrdering === false;
   const orderable = editable && !fixedLayout;
+  const useSectionPicker = screenType === 'HOME' && fixedLayout;
+  const selectedSectionKey = useSectionPicker
+    ? (sections.find((section) => section.sectionId === homeSectionId) ?? sections[0])?.key ?? null
+    : activeKey;
 
   const configurableSectionTypes = useMemo(
     () => getConfigurableSectionTypes(sectionTypes),
@@ -452,7 +457,8 @@ const ScreenSectionLayoutManagement = () => {
             editable={editable}
             fixedLayout={fixedLayout}
             orderable={orderable}
-            isActive={activeKey === section.key}
+            isActive={selectedSectionKey === section.key}
+            hidden={useSectionPicker && selectedSectionKey !== section.key}
             isDragging={dragIndex === index}
             dropPosition={dropTarget?.index === index ? dropTarget.position : undefined}
             onDragStart={() => {
@@ -504,7 +510,7 @@ const ScreenSectionLayoutManagement = () => {
 
     return (
       <>
-        {fixedLayout && (
+        {fixedLayout && !useSectionPicker && (
           <div className="alert alert-info py-2 small" role="note">
             <i className="bi bi-lock me-1"/>
             섹션 구성과 순서가 고정된 화면입니다. 섹션 추가·삭제·순서 변경과 하단 여백 편집 없이 섹션별 설정값만 수정할 수 있습니다.
@@ -578,7 +584,9 @@ const ScreenSectionLayoutManagement = () => {
       )}
 
       <PageHeader
-        description={`앱 화면의 섹션 노출 순서와 하단 여백, 노출 여부, 섹션별 설정을 관리합니다. ${hasPreview
+        description={useSectionPicker
+          ? '홈 섹션을 선택해 노출 여부와 세부 설정을 편집하세요. 변경 사항은 전체 저장으로 반영됩니다.'
+          : `앱 화면의 섹션 노출 순서와 하단 여백, 노출 여부, 섹션별 설정을 관리합니다. ${hasPreview
           ? '미리보기로 결과를 확인하며 편집한 뒤 ' : '편집한 뒤 '}전체 저장을 눌러 한 번에 반영하세요.`}
         meta={
           <div className="d-flex align-items-center gap-2 flex-wrap">
@@ -654,7 +662,9 @@ const ScreenSectionLayoutManagement = () => {
         </div>
       )}
 
-      <div className={`screen-layout${hasPreview || (sections.length > 0 && !isLoading) ? '' : ' screen-layout--single'}`}>
+      <div className={`screen-layout${useSectionPicker ? ' screen-layout--home' : ''}${
+        hasPreview || (sections.length > 0 && !isLoading) ? '' : ' screen-layout--single'
+      }`}>
         {/* 미리보기는 스크롤해도 따라오도록 sticky 처리합니다. */}
         {hasPreview && (
           <aside className="screen-layout__preview">
@@ -703,16 +713,20 @@ const ScreenSectionLayoutManagement = () => {
             </SectionCard>
           </aside>
         )}
-        {/* 미리보기가 없는 화면은 같은 자리에 섹션 바로가기를 둡니다. 좁은 화면에서는 목록이 바로 이어지므로 생략합니다. */}
-        {!hasPreview && !isMobile && sections.length > 0 && !isLoading && (
+        {!hasPreview && (useSectionPicker || !isMobile) && sections.length > 0 && !isLoading && (
           <aside className="screen-layout__preview">
-            <SectionCard title="섹션 바로가기" icon="bi-signpost-split">
+            <SectionCard title={useSectionPicker ? '홈 섹션' : '섹션 바로가기'} icon="bi-signpost-split">
               <SectionNav
                 items={navItems}
-                activeKey={activeKey}
+                activeKey={selectedSectionKey}
+                picker={useSectionPicker}
                 onSelect={(key) => {
-                  setActiveKey(key);
-                  scrollToSectionRow(key);
+                  if (useSectionPicker) {
+                    setHomeSectionId(sections.find((section) => section.key === key)?.sectionId ?? null);
+                  } else {
+                    setActiveKey(key);
+                    scrollToSectionRow(key);
+                  }
                 }}
               />
             </SectionCard>
@@ -721,12 +735,12 @@ const ScreenSectionLayoutManagement = () => {
 
         <div className="screen-layout__editor">
           <SectionCard
-            title="섹션 목록"
-            icon="bi-list-ol"
-            description={fixedLayout
+            title={useSectionPicker ? '섹션 설정' : '섹션 목록'}
+            icon={useSectionPicker ? 'bi-sliders' : 'bi-list-ol'}
+            description={useSectionPicker ? undefined : fixedLayout
               ? '섹션이 정해진 순서로 고정 배치됩니다. 섹션별 설정값만 수정할 수 있습니다.'
               : '위에 있을수록 화면 위쪽에 노출됩니다. 핸들을 드래그하거나 방향키로 순서를 바꿀 수 있습니다.'}
-            aside={!isLoading && (
+            aside={!useSectionPicker && !isLoading && (
               <span className="page-count">총 {sections.length}개</span>
             )}
           >

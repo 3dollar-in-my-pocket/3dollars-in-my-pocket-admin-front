@@ -97,14 +97,14 @@ const booleanField = (name: string, label: string): SectionConfigFieldMeta => ({
   isRequired: false,
 });
 
-const positionsField = (name: string, label: string): SectionConfigFieldMeta => ({
+const positionsField = (name: string): SectionConfigFieldMeta => ({
   name,
-  label,
+  label: '배치 위치',
   valueType: 'INTEGER_LIST',
   isRequired: false,
   min: 1,
   maxItems: 20,
-  description: '비어 있으면 미노출',
+  description: '비워 두면 표시되지 않습니다.',
 });
 
 const stringListField = (
@@ -191,9 +191,7 @@ const adHeightField = (name: string, label: string): SectionConfigFieldMeta =>
 const inGroup = (group: string, fields: SectionConfigFieldMeta[]): SectionConfigFieldMeta[] =>
   fields.map((field) => ({...field, group}));
 
-const ADVERTISEMENT_POSITIONS_DESCRIPTION = '첫 페이지에만 적용';
-
-/** 그룹 밖(오류 메시지, 변경 비교 요약)에서 쓰는 필드 이름. 예: "카드 애드몹 삽입 위치" */
+/** 그룹 밖(오류 메시지, 변경 비교 요약)에서 쓰는 필드 이름. 예: "카드 애드몹 배치 위치" */
 export const getConfigFieldFullLabel = (field: SectionConfigFieldMeta): string =>
   field.group ? `${field.group} ${field.label}` : field.label;
 
@@ -244,21 +242,29 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
         title: '배치 위치 안내',
         paragraphs: [
           '광고와 캐러셀(큐레이션)을 넣기 전의 가게 순번을 1부터 셉니다. 3을 입력하면 세 번째 가게 앞에 표시됩니다.',
-          '가게가 3곳일 때\n'
-            + '3번 · 가게 ① → 가게 ② → 광고 → 캐러셀 → 가게 ③\n'
-            + '4번 · 가게 ① → 가게 ② → 가게 ③ → 캐러셀',
           '광고는 가게 수까지, 캐러셀은 가게 수 + 1까지 표시됩니다. 그보다 큰 위치에는 표시되지 않습니다.',
           '같은 위치에서는 광고 → 캐러셀 → 가게 순으로 표시됩니다. 자체 광고와 애드몹이 겹치면 자체 광고가 우선합니다.',
+        ],
+        examples: [
+          {
+            label: '가게 3곳일 때 광고, 3번으로 설정시',
+            items: ['가게 1', '가게 2', '광고', '캐러셀', '가게 3'],
+          },
+          {
+            label: '가게 3곳일 때 광고, 4번으로 설정시',
+            items: ['가게 1', '가게 2', '가게 3', '캐러셀'],
+            note: '광고는 배치 위치(4번)가 가게 수(3곳)보다 커서 표시되지 않습니다.',
+          },
         ],
       },
       fields: [
         integerField('pageSize', '한 번에 불러올 가게 수', 1, undefined, {unit: '개'}),
         ...inGroup('목록 애드몹', [
-          positionsField('adPositions', '배치 위치'),
+          positionsField('adPositions'),
           adHeightField('adHeight', '영역 높이'),
         ]),
         ...inGroup('목록 자체 광고', [
-          positionsField('advertisementPositions', '배치 위치'),
+          positionsField('advertisementPositions'),
         ]),
         ...inGroup('목록 캐러셀', [
           {
@@ -268,6 +274,7 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
             isRequired: false,
             min: 1,
             enumName: 'HomeCurationCarouselType',
+            description: '추가한 캐러셀만 표시됩니다.',
           },
         ]),
       ],
@@ -277,6 +284,22 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
     {
       type: 'HOME_CURATION',
       label: '홈 큐레이션 설정',
+      guide: {
+        title: '배치 위치 안내',
+        paragraphs: [
+          '캐러셀 애드몹은 실제로 표시할 캐러셀을 확정한 뒤, 그 목록에서 지정한 위치에 표시됩니다.',
+          '카드 애드몹과 카드 자체 광고는 각 캐러셀 안의 카드 목록에 배치됩니다. 처음 불러올 때와 카테고리를 바꿀 때 모두 적용됩니다.',
+        ],
+        examples: [
+          {label: '캐러셀 애드몹 2번', items: ['캐러셀 1', '애드몹', '캐러셀 2'], vertical: true},
+          {label: '카드 애드몹 2번', items: ['카드 1', '애드몹', '카드 2'], containerLabel: '캐러셀 1'},
+          {
+            label: '카드 자체 광고 2번',
+            items: ['카드 1', '자체 광고', '카드 2'],
+            containerLabel: '적용 대상으로 선택한 캐러셀',
+          },
+        ],
+      },
       fields: [
         orderedEnumListField(
           'carouselIds',
@@ -286,28 +309,25 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
           {
             minItems: 1,
             maxItems: 10,
-            description: '요즘 뜨는 탭에 선택한 순서대로 노출. 앱 버전 미지원 또는 조회 결과가 없는 캐러셀은 '
-              + '노출되지 않을 수 있습니다',
+            description: '선택한 순서대로 표시됩니다. 앱 버전이 지원하지 않거나 조회 결과가 없는 캐러셀은 '
+              + '표시되지 않을 수 있습니다.',
           }
         ),
         ...inGroup('캐러셀 애드몹', [
-          positionsField('carouselAdPositions', '삽입 위치'),
+          positionsField('carouselAdPositions'),
           adHeightField('carouselAdHeight', '영역 높이'),
         ]),
         ...inGroup('카드 애드몹', [
-          positionsField('cardAdPositions', '삽입 위치'),
+          positionsField('cardAdPositions'),
         ]),
         ...inGroup('카드 자체 광고', [
-          {
-            ...positionsField('cardAdvertisementPositions', '삽입 위치'),
-            description: ADVERTISEMENT_POSITIONS_DESCRIPTION,
-          },
+          positionsField('cardAdvertisementPositions'),
           stringListField(
             'cardAdvertisementCarouselIds',
             '적용 캐러셀',
             'HomeCurationCarouselType',
             10,
-            '선택한 캐러셀에만 자체 광고 노출. 비어 있으면 미노출'
+            '선택한 캐러셀에만 자체 광고가 표시됩니다.'
           ),
         ]),
       ],
@@ -317,14 +337,21 @@ export const SECTION_CONFIGS: Record<SectionType, SectionConfigMeta[]> = {
     {
       type: 'HOME_NEWS',
       label: '홈 소식 설정',
+      guide: {
+        title: '배치 위치 안내',
+        paragraphs: [
+          '첫 페이지의 소식 카드 순번을 기준으로 애드몹을 배치합니다. 실제로 생성된 소식 카드가 3개라면 1번부터 3번까지만 적용됩니다.',
+        ],
+        examples: [
+          {label: '소식 애드몹 2번', items: ['소식 1', '애드몹', '소식 2', '소식 3']},
+        ],
+      },
       fields: [
-        integerField('pageSize', '한 번에 불러올 피드 수', 1, 30, {unit: '개', defaultValue: 20}),
-        ...inGroup('피드 애드몹', [
+        integerField('pageSize', '한 번에 불러올 소식 카드 수', 1, 30, {unit: '개', defaultValue: 20}),
+        ...inGroup('소식 애드몹', [
           {
-            ...positionsField('adPositions', '삽입 위치'),
+            ...positionsField('adPositions'),
             defaultValue: [4],
-            description: '첫 페이지에만 적용. 위치는 광고를 포함한 최종 목록 기준이며, '
-              + '피드 수가 부족하면 노출되지 않을 수 있습니다. 비어 있으면 미노출',
           },
           integerField('adHeight', '영역 높이', 1, 200, {unit: 'pt', presets: [50, 100, 150, 200], defaultValue: 50}),
         ]),
