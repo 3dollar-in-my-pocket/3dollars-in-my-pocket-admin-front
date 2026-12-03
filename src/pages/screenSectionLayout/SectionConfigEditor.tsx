@@ -237,40 +237,45 @@ const OrderedListInput: React.FC<OrderedListInputProps> = ({
         <ol className="section-config__ordered-list" aria-label={`${field.label} 순서`}>
           {selected.map((item, index) => {
             const label = labelOf(item);
+            const lastIndex = selected.length - 1;
+            const moves = [
+              {label: '맨 위로', icon: 'bi-chevron-bar-up', to: 0, unavailable: index === 0},
+              {label: '위로', icon: 'bi-chevron-up', to: index - 1, unavailable: index === 0},
+              {label: '아래로', icon: 'bi-chevron-down', to: index + 1, unavailable: index === lastIndex},
+              {label: '맨 아래로', icon: 'bi-chevron-bar-down', to: lastIndex, unavailable: index === lastIndex},
+            ];
             return (
-              <li key={item} className="section-config__ordered-item">
+              <li key={item} className="section-config__ordered-item section-config__sortable-item">
                 <span className="section-config__ordered-index">{index + 1}</span>
                 <span className="section-config__ordered-label" title={item}>
                   {label}
                   {!isKnown(item) && <span className="text-danger ms-1">(지원하지 않는 값: {item})</span>}
                 </span>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-link p-0"
-                  disabled={disabled || index === 0}
-                  aria-label={`${label} 위로 이동`}
-                  onClick={() => move(index, index - 1)}
-                >
-                  <i className="bi bi-chevron-up"/>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-link p-0"
-                  disabled={disabled || index === selected.length - 1}
-                  aria-label={`${label} 아래로 이동`}
-                  onClick={() => move(index, index + 1)}
-                >
-                  <i className="bi bi-chevron-down"/>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-link p-0 text-danger"
-                  disabled={disabled}
-                  aria-label={`${label} 빼기`}
-                  onClick={() => onChange(selected.filter((_, i) => i !== index))}
-                >
-                  <i className="bi bi-x-lg"/>
-                </button>
+                <div className="section-config__sort-actions" role="group" aria-label={`${label} 편집`}>
+                  {moves.map((action) => (
+                    <button
+                      key={action.label}
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={disabled || action.unavailable}
+                      aria-label={`${label} ${action.label} 이동`}
+                      title={`${action.label} 이동`}
+                      onClick={() => move(index, action.to)}
+                    >
+                      <i className={`bi ${action.icon}`} aria-hidden="true"/>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger"
+                    disabled={disabled}
+                    aria-label={`${label} 빼기`}
+                    title="빼기"
+                    onClick={() => onChange(selected.filter((_, i) => i !== index))}
+                  >
+                    <i className="bi bi-x-lg" aria-hidden="true"/>
+                  </button>
+                </div>
               </li>
             );
           })}
@@ -333,7 +338,7 @@ const CarouselPlacementListInput: React.FC<CarouselPlacementListInputProps> = ({
   return (
     <div id={id} className={`section-config__ordered ${invalid ? 'is-invalid' : ''}`}>
       {placements.length > 0 && (
-        <ul className="section-config__ordered-list section-config__placements" aria-label={field.label}>
+        <ul className="section-config__ordered-list" aria-label={field.label}>
           {placements.map((placement, index) => {
             const rowLabel = `${field.label} ${index + 1}번째`;
             const isUnknown = placement.carouselId !== ''
@@ -354,7 +359,7 @@ const CarouselPlacementListInput: React.FC<CarouselPlacementListInputProps> = ({
                     invalid={invalid}
                     onChange={(position) => update(index, {position: position as number | undefined})}
                   />
-                  <span className="small text-body-secondary">번째</span>
+                  <span className="small text-body-secondary text-nowrap">번째</span>
                 </div>
                 <select
                   className={`form-select form-select-sm ${invalid ? 'is-invalid' : ''}`}

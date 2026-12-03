@@ -2643,27 +2643,38 @@ table.data-table .num {
   overflow-wrap: anywhere;
 }
 
-.section-config__placements {
-  container-type: inline-size;
+.section-config__sortable-item,
+.section-config__sort-actions {
+  flex-wrap: wrap;
+}
+
+.section-config__sortable-item .section-config__ordered-label {
+  flex-basis: 5rem;
+}
+
+.section-config__sort-actions {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.section-config__sort-actions .btn {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0.25rem;
 }
 
 .section-config__placement {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto;
 }
 
-@container (max-width: 20rem) {
-  .section-config__placement {
-    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto;
-  }
+.section-config__placement > .form-select {
+  grid-area: 2 / 1 / 3 / -1;
+}
 
-  .section-config__placement > .form-select {
-    grid-area: 2 / 1 / 3 / -1;
-  }
-
-  .section-config__placement > button {
-    grid-area: 1 / 3;
-  }
+.section-config__placement > button {
+  grid-area: 1 / 3;
 }
 
 .section-row__actions {
