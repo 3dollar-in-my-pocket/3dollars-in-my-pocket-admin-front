@@ -351,9 +351,12 @@ const AdvertisementContentEditModal = ({
                     <Form.Select
                       id="content-link-type"
                       value={formData.linkType}
-                      onChange={(e) => handleChange("linkType", e.target.value)}
+                      onChange={(e) => {
+                        const linkType = e.target.value === "WEB" ? "WEB" : "APP_SCHEME";
+                        setFormData(prev => ({...prev, linkType, linkUrl: ""}));
+                      }}
                     >
-                      <option value="WEB">웹 링크</option>
+                      <option value="WEB">외부 브라우저</option>
                       <option value="APP_SCHEME">앱 딥링크</option>
                     </Form.Select>
                   </Form.Group>
@@ -380,6 +383,13 @@ const AdvertisementContentEditModal = ({
                         onChange={(e) => handleChange("linkUrl", e.target.value)}
                         placeholder="https://example.com"
                       />
+                      <Form.Text className="text-muted">
+                        앱 밖의 기본 브라우저에서 열립니다.
+                        <strong className="d-block text-danger">
+                          주의사항 · 앱과 외부 브라우저 간에는 로그인 세션이 공유되지 않습니다.
+                        </strong>
+                        <span className="d-block">(필요시 앱 딥링크 + 인앱 브라우저 사용)</span>
+                      </Form.Text>
                     </Form.Group>
                   )}
                 </div>

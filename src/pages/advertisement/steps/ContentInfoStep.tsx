@@ -67,6 +67,7 @@ const ContentInfoStep = ({formData, onChange}: ContentInfoStepProps) => {
         link: {
           ...prev.content.link,
           [field]: value,
+          ...(field === "linkType" ? {linkUrl: null} : {}),
         },
       },
     }));
@@ -396,7 +397,7 @@ const ContentInfoStep = ({formData, onChange}: ContentInfoStepProps) => {
             >
               <option value="">선택하세요</option>
               <option value="APP_SCHEME">앱 딥링크</option>
-              <option value="WEB">웹 링크</option>
+              <option value="WEB">외부 브라우저</option>
             </Form.Select>
           </Form.Group>
 
@@ -427,7 +428,11 @@ const ContentInfoStep = ({formData, onChange}: ContentInfoStepProps) => {
                 className="shadow-sm"
               />
               <Form.Text className="text-muted">
-                예: https://example.com
+                앱 밖의 기본 브라우저에서 열립니다.
+                <strong className="d-block text-danger">
+                  주의사항 · 앱과 외부 브라우저 간에는 로그인 세션이 공유되지 않습니다.
+                </strong>
+                <span className="d-block">(필요시 앱 딥링크 + 인앱 브라우저 사용)</span>
               </Form.Text>
             </Form.Group>
           )}

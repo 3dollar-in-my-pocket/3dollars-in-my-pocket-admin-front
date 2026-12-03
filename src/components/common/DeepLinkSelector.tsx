@@ -1,7 +1,21 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
 import {Badge, Form} from 'react-bootstrap';
 import applicationApi, {AppScheme} from '@/api/applicationApi';
 import {fillDeepLinkPath} from '@/utils/deepLinkUtils';
+
+const inAppBrowser = '/browser?url={{url}}';
+const browserPrefix = '/browser?url=';
+
+const getSelection = (value: string): {scheme: string; params: Record<string, string>} => {
+  if (value.startsWith(browserPrefix)) {
+    try {
+      return {scheme: inAppBrowser, params: {url: decodeURIComponent(value.slice(browserPrefix.length))}};
+    } catch {
+      // 기존 주소를 직접 입력으로 복원한다.
+    }
+  }
+  return {scheme: value ? 'custom' : '', params: {}};
+};
 
 interface DeepLinkSelectorProps {
   value: string;
@@ -11,6 +25,7 @@ interface DeepLinkSelectorProps {
   required?: boolean;
   placeholder?: string;
   helpText?: string;
+  showBrowserHelp?: boolean;
   className?: string;
 }
 
@@ -22,12 +37,15 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
                                                              required = false,
                                                              placeholder = '/home, /event 등',
                                                              helpText,
+                                                             showBrowserHelp = true,
                                                              className = ''
                                                            }) => {
   const [schemes, setSchemes] = useState<AppScheme[]>([]);
-  const [selectedScheme, setSelectedScheme] = useState<string>('');
-  const [schemeParams, setSchemeParams] = useState<Record<string, string>>({});
-  const [isCustomPath, setIsCustomPath] = useState<boolean>(Boolean(value));
+  const [selection, setSelection] = useState(() => getSelection(value));
+  const {scheme: selectedScheme, params: schemeParams} = selection;
+  const isCustomPath = selectedScheme === 'custom';
+  const isBrowser = selectedScheme === inAppBrowser;
+  const selectId = useId();
   const lastValueRef = useRef(value);
 
   const emitChange = (nextValue: string) => {
@@ -39,9 +57,7 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
   useEffect(() => {
     if (value === lastValueRef.current) return;
     lastValueRef.current = value;
-    setSelectedScheme('');
-    setSchemeParams({});
-    setIsCustomPath(Boolean(value));
+    setSelection(getSelection(value));
   }, [value]);
 
   // 스킴 목록 로드
@@ -68,52 +84,33 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
   const handleSchemeSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const schemeValue = e.target.value;
 
-    if (schemeValue === 'custom') {
-      setIsCustomPath(true);
-      setSelectedScheme('');
-      setSchemeParams({});
-      emitChange('');
-    } else if (schemeValue === '') {
-      setIsCustomPath(false);
-      setSelectedScheme('');
-      setSchemeParams({});
-      emitChange('');
-    } else {
-      setIsCustomPath(false);
-      setSelectedScheme(schemeValue);
-      const placeholders = extractPlaceholders(schemeValue);
-      const newParams: Record<string, string> = {};
-      placeholders.forEach(p => newParams[p] = '');
-      setSchemeParams(newParams);
-
-      // 플레이스홀더가 없으면 바로 경로 설정
-      if (placeholders.length === 0) {
-        emitChange(schemeValue);
-      } else {
-        emitChange('');
-      }
-    }
+    const params = Object.fromEntries(extractPlaceholders(schemeValue).map(param => [param, '']));
+    setSelection({scheme: schemeValue, params});
+    emitChange(schemeValue === 'custom' || Object.keys(params).length ? '' : schemeValue);
   };
 
-  // 파라미터 입력 핸들러
   const handleParamChange = (param: string, paramValue: string) => {
-    const newParams = {...schemeParams, [param]: paramValue};
-    setSchemeParams(newParams);
-
-    // 모든 파라미터가 입력되었는지 확인
-    const allFilled = Object.values(newParams).every(v => v.trim() !== '');
-    if (allFilled) {
-      // 플레이스홀더를 실제 값으로 치환
-      emitChange(fillDeepLinkPath(selectedScheme, newParams));
-    } else {
-      emitChange('');
+    const params = {...schemeParams, [param]: paramValue};
+    setSelection({scheme: selectedScheme, params});
+    const allFilled = Object.values(params).every(v => v.trim() !== '');
+    if (isBrowser) {
+      const url = paramValue.trim();
+      let valid = false;
+      try {
+        valid = /^https?:\/\//i.test(url) && Boolean(new URL(url).hostname);
+      } catch {
+        // URL을 완성할 때까지 저장할 주소를 비워 둔다.
+      }
+      emitChange(valid ? fillDeepLinkPath(selectedScheme, {url}) : '');
+      return;
     }
+    emitChange(allFilled ? fillDeepLinkPath(selectedScheme, params) : '');
   };
 
   return (
     <div className={className}>
       {label && (
-        <Form.Label className="fw-semibold d-flex align-items-center">
+        <Form.Label htmlFor={selectId} className="fw-semibold d-flex align-items-center">
           <i className="bi bi-link-45deg text-success me-2"></i>
           {label}
           {required && <span className="text-danger ms-1">*</span>}
@@ -122,21 +119,29 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
 
       {/* 스킴 선택 드롭다운 */}
       <Form.Select
-        value={isCustomPath ? 'custom' : selectedScheme}
+        id={selectId}
+        aria-describedby={showBrowserHelp ? `${selectId}-help` : undefined}
+        value={selectedScheme}
         onChange={handleSchemeSelect}
         className="border-2 mb-2"
       >
         <option value="">경로를 선택하세요</option>
         <option value="custom">직접 입력</option>
-        {schemes.map((scheme, index) => (
-          <option key={index} value={scheme.path}>
+        <option value={inAppBrowser}>인앱 브라우저</option>
+        {schemes.filter(scheme => ![inAppBrowser, '/browser?url={{$URL}}'].includes(scheme.path)).map(scheme => (
+          <option key={scheme.path} value={scheme.path}>
             {scheme.description}
           </option>
         ))}
       </Form.Select>
+      {showBrowserHelp && (
+        <Form.Text id={`${selectId}-help`} className="d-block mb-3">
+          인앱 브라우저는 앱 안에서 링크를 엽니다.
+        </Form.Text>
+      )}
 
       {/* 선택된 스킴 정보 표시 */}
-      {selectedScheme && !isCustomPath && (
+      {selectedScheme && !isCustomPath && !isBrowser && (
         <div className="bg-info-subtle border border-info rounded p-2 mb-2">
           <small className="text-info fw-medium">
             <i className="bi bi-code-square me-1"></i>
@@ -147,7 +152,19 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
       )}
 
       {/* 선택된 스킴에 플레이스홀더가 있는 경우 */}
-      {selectedScheme && Object.keys(schemeParams).length > 0 && (
+      {isBrowser && (
+        <Form.Group controlId={`${selectId}-url`} className="mb-2">
+          <Form.Label>대상 URL</Form.Label>
+          <Form.Control
+            type="url"
+            placeholder="https://example.com"
+            value={schemeParams.url ?? ''}
+            onChange={e => handleParamChange('url', e.target.value)}
+          />
+        </Form.Group>
+      )}
+
+      {!isBrowser && selectedScheme && Object.keys(schemeParams).length > 0 && (
         <div className="border rounded p-3 bg-light mb-2">
           <div className="small fw-semibold text-secondary mb-2">
             <i className="bi bi-gear me-1"></i>

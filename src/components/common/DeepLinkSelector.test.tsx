@@ -11,7 +11,7 @@ beforeEach(() => {
     ok: true,
     data: {contents: [{path: '/home', description: '홈'}, {
       path: '/store/{{storeId}}/{{storeType}}', description: '가게 상세'
-    }, {path: '/browser?url={{url}}', description: '인앱 브라우저'}]}
+    }, {path: '/browser?url={{$URL}}', description: '인앱 브라우저'}]}
   });
 });
 
@@ -22,13 +22,30 @@ describe('DeepLinkSelector', () => {
     await screen.findByRole('option', {name: '인앱 브라우저'});
 
     fireEvent.change(screen.getByRole('combobox'), {target: {value: '/browser?url={{url}}'}});
-    fireEvent.change(screen.getByPlaceholderText('url 값을 입력하세요'), {
+    fireEvent.change(screen.getByLabelText('대상 URL'), {
       target: {value: 'https://example.com/path?q=a%20b&x=1#top'}
     });
 
     expect(onChange).toHaveBeenLastCalledWith(
       '/browser?url=https%3A%2F%2Fexample.com%2Fpath%3Fq%3Da%2520b%26x%3D1%23top'
     );
+  });
+
+  it('인앱 브라우저와 앱 경로를 제공한다', async () => {
+    render(<DeepLinkSelector value="" onChange={vi.fn()}/>);
+
+    expect(screen.queryByRole('option', {name: '외부 브라우저'})).not.toBeInTheDocument();
+    expect(screen.getByRole('option', {name: '인앱 브라우저'})).toBeInTheDocument();
+    expect(await screen.findByRole('option', {name: '홈'})).toBeInTheDocument();
+  });
+
+  it('저장된 인앱 브라우저 링크를 원래 URL로 복원한다', () => {
+    const onChange = vi.fn();
+    const url = 'https://example.com/?a=1&b=2#top';
+    render(<DeepLinkSelector value={`/browser?url=${encodeURIComponent(url)}`} onChange={onChange}/>);
+
+    expect(screen.getByLabelText('대상 URL')).toHaveValue(url);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('저장된 딥링크를 지우지 않고 편집 가능한 입력란으로 복원한다', async () => {

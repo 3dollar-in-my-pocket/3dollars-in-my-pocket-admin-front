@@ -1,10 +1,9 @@
 import {getOsPlatformDisplayName} from '@/utils/display/deviceDisplay';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect} from 'react';
 import {PUSH_OS_PLATFORM, PushOsPlatform} from '@/types/device';
 import UserSearch, {PushSearchUser, PushSelectedUser} from './UserSearch';
-import applicationApi, {AppScheme} from '@/api/applicationApi';
+import DeepLinkSelector from '@/components/common/DeepLinkSelector';
 import SectionCard from '@/components/common/SectionCard';
-import {fillDeepLinkPath} from '@/utils/deepLinkUtils';
 import {AD_BODY_SUFFIX, AD_TITLE_PREFIX, AdNoticeStatus, isMarketingPush} from '@/utils/pushUtils';
 
 interface PushFormFieldsProps {
@@ -96,81 +95,9 @@ const PushFormFields = ({
                           removeImage,
                           toggleOsPlatform
                         }: PushFormFieldsProps) => {
-  const [schemes, setSchemes] = useState<AppScheme[]>([]);
-  const [selectedScheme, setSelectedScheme] = useState<string>('');
-  const [schemeParams, setSchemeParams] = useState<Record<string, string>>({});
-  const [isCustomPath, setIsCustomPath] = useState<boolean>(false);
-
-  // 스킴 목록 로드 - targetType에 따라 다른 API 호출
   useEffect(() => {
-    const loadSchemes = async () => {
-      // targetType에 따라 API 타입 결정
-      const apiType = formData.targetType === 'USER' ? 'USER' : 'BOSS';
-      const response = await applicationApi.getSchemes(apiType);
-      if (response.ok) {
-        setSchemes(response.data.contents);
-      }
-    };
-    loadSchemes();
-
-    // targetType이 변경되면 선택된 스킴 초기화
-    setSelectedScheme('');
-    setSchemeParams({});
-    setIsCustomPath(false);
     updateFormData('path', '');
   }, [formData.targetType]);
-
-  // 선택된 스킴에서 플레이스홀더 추출
-  const extractPlaceholders = (path: string): string[] => {
-    const matches = path.match(/\{\{(\w+)\}\}/g);
-    return matches ? matches.map(m => m.replace(/\{\{|\}\}/g, '')) : [];
-  };
-
-  // 스킴 선택 핸들러
-  const handleSchemeSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value;
-
-    if (value === 'custom') {
-      setIsCustomPath(true);
-      setSelectedScheme('');
-      setSchemeParams({});
-      updateFormData('path', '');
-    } else if (value === '') {
-      setIsCustomPath(false);
-      setSelectedScheme('');
-      setSchemeParams({});
-      updateFormData('path', '');
-    } else {
-      setIsCustomPath(false);
-      setSelectedScheme(value);
-      const placeholders = extractPlaceholders(value);
-      const newParams: Record<string, string> = {};
-      placeholders.forEach(p => newParams[p] = '');
-      setSchemeParams(newParams);
-
-      // 플레이스홀더가 없으면 바로 경로 설정
-      if (placeholders.length === 0) {
-        updateFormData('path', value);
-      } else {
-        updateFormData('path', '');
-      }
-    }
-  };
-
-  // 파라미터 입력 핸들러
-  const handleParamChange = (param: string, value: string) => {
-    const newParams = {...schemeParams, [param]: value};
-    setSchemeParams(newParams);
-
-    // 모든 파라미터가 입력되었는지 확인
-    const allFilled = Object.values(newParams).every(v => v.trim() !== '');
-    if (allFilled) {
-      // 플레이스홀더를 실제 값으로 치환
-      updateFormData('path', fillDeepLinkPath(selectedScheme, newParams));
-    } else {
-      updateFormData('path', '');
-    }
-  };
 
   const targetLabel = formData.targetType === 'USER' ? '사용자' : '사장님';
   const isMarketing = isMarketingPush(formData.pushType);
@@ -406,93 +333,17 @@ const PushFormFields = ({
       </SectionCard>
 
       {/* 4. 랜딩 링크 */}
-      <SectionCard title="랜딩 링크" icon="bi-link-45deg"
-                   description="푸시를 눌렀을 때 이동할 앱 화면입니다.">
-        <div className="form-field">
-          <label className="form-field__label" htmlFor="push-scheme">
-            <i className="bi bi-signpost-split"/>
-            링크 선택
-            <span className="form-required">*</span>
-          </label>
-          <select
-            id="push-scheme"
-            className="form-select"
-            value={isCustomPath ? 'custom' : selectedScheme}
-            onChange={handleSchemeSelect}
-          >
-            <option value="">링크를 선택하세요</option>
-            <option value="custom">직접 입력</option>
-            {schemes.map((scheme, index) => (
-              <option key={index} value={scheme.path}>
-                {scheme.description}
-              </option>
-            ))}
-          </select>
-
-          {/* 플레이스홀더가 있을 때만 원본 스킴을 보여준다. 없으면 최종 경로와 동일해 중복된다. */}
-          {selectedScheme && !isCustomPath && Object.keys(schemeParams).length > 0 && (
-            <div className="form-code">
-              <i className="bi bi-code-square"/>
-              {selectedScheme}
-            </div>
-          )}
-
-          {isCustomPath && (
-            <input
-              type="text"
-              className="form-control mt-2"
-              placeholder="/home, /event 등"
-              value={formData.path}
-              onChange={(e) => updateFormData('path', e.target.value)}
-            />
-          )}
-
-          {selectedScheme && Object.keys(schemeParams).length > 0 && (
-            <div className="form-params">
-              <div className="form-params__head">파라미터 입력 (필수)</div>
-              {Object.keys(schemeParams).map((param) => (
-                <div key={param} className="mb-2">
-                  <label className="form-field__label" htmlFor={`push-param-${param}`}>
-                    {param}
-                    {param === 'storeType' && <span className="text-muted fw-normal">가게 유형</span>}
-                  </label>
-                  {param === 'storeType' ? (
-                    <select
-                      id={`push-param-${param}`}
-                      className="form-select form-select-sm"
-                      value={schemeParams[param]}
-                      onChange={(e) => handleParamChange(param, e.target.value)}
-                    >
-                      <option value="">가게 유형을 선택하세요</option>
-                      <option value="USER_STORE">유저 가게</option>
-                      <option value="BOSS_STORE">사장님 가게</option>
-                    </select>
-                  ) : (
-                    <input
-                      id={`push-param-${param}`}
-                      type="text"
-                      className="form-control form-control-sm"
-                      placeholder={`${param} 값을 입력하세요`}
-                      value={schemeParams[param]}
-                      onChange={(e) => handleParamChange(param, e.target.value)}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {formData.path ? (
-            <div className="form-code form-code--done">
-              <i className="bi bi-check-circle-fill"/>
-              {formData.path}
-            </div>
-          ) : (
-            <p className="form-field__hint form-field__hint--danger">
-              랜딩 링크는 필수 항목입니다.
-            </p>
-          )}
-        </div>
+      <SectionCard title="랜딩 링크" icon="bi-link-45deg">
+        <DeepLinkSelector
+          key={formData.targetType}
+          value={formData.path}
+          onChange={path => updateFormData('path', path)}
+          applicationType={formData.targetType === 'USER' ? 'USER' : 'BOSS'}
+          label="링크 선택"
+          showBrowserHelp={false}
+          required
+          helpText="푸시를 눌렀을 때 열 링크를 선택하세요."
+        />
       </SectionCard>
     </>
   );
