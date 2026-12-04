@@ -432,6 +432,94 @@ table.data-table .num {
   font-weight: 500;
 }
 
+/* ---------- 가게 카드 개요 (지표·최신 이미지/리뷰) ---------- */
+.store-card__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  background-color: #eef2ff;
+  color: #4338ca;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-card__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--page-border, #e2e8f0);
+}
+
+.store-card__stat dt {
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.store-card__stat dd {
+  margin: 0;
+  color: var(--page-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-card__stats-hint {
+  margin: 0.375rem 0 0;
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+}
+
+.store-card__thumbs {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.store-card__thumbs img {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.375rem;
+  background-color: #f1f5f9;
+  object-fit: cover;
+}
+
+.store-card__reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: #334155;
+}
+
+.store-card__reviews li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.store-card__review-rating {
+  flex-shrink: 0;
+  color: #b45309;
+  font-weight: 700;
+}
+
+.store-card__review-rating .bi {
+  margin-right: 0.125rem;
+}
+
 /* ---------- 광고 상태별 강조 ---------- */
 /* 카드 왼쪽 컬러 바로 진행중 / 예정 / 종료를 한눈에 구분한다 */
 .ad-card {
@@ -3543,6 +3631,64 @@ table.data-table .num {
 
 .dup-stat--more .dup-stat__value {
   color: #15803d;
+}
+
+.dup-hours {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--page-border-soft);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  color: #334155;
+}
+
+.dup-hours__common {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.375rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--page-border-soft);
+  font-weight: 600;
+}
+
+.dup-hours__days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dup-hours__day {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.25rem 0;
+}
+
+.dup-hours__day + .dup-hours__day {
+  border-top: 1px dashed var(--page-border-soft);
+}
+
+.dup-hours__day--off {
+  color: var(--page-text-subtle);
+}
+
+.dup-hours__label {
+  flex-shrink: 0;
+  width: 1.25rem;
+  font-weight: 600;
+}
+
+.dup-hours__content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dup-hours__extra {
+  color: var(--page-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 .dup-menu {

@@ -8,7 +8,10 @@ vi.mock('@/api/storeApi', () => ({
   },
 }));
 
+vi.mock('@/api/rankingApi', () => ({default: {getStoreRanking: vi.fn()}}));
+
 import storeApi from '@/api/storeApi';
+import rankingApi from '@/api/rankingApi';
 import {STORE_SEARCH_TYPES, STORE_TYPE} from '@/types/store';
 import {storeSearchAdapter} from './storeSearchAdapter';
 
@@ -211,5 +214,64 @@ describe('storeSearchAdapter.validateSearch', () => {
 
   it('최신순 조회는 검증하지 않는다', () => {
     expect(storeSearchAdapter.validateSearch(STORE_SEARCH_TYPES.RECENT, '')).toBeNull();
+  });
+});
+
+describe('storeSearchAdapter 랭킹 정렬', () => {
+  const getStoreRankingMock = rankingApi.getStoreRanking as ReturnType<typeof vi.fn>;
+
+  const rankingPage = (ids: number[], nextCursor: string | null) => ({
+    ok: true,
+    data: {contents: ids.map(storeId => ({storeId})), cursor: {hasMore: Boolean(nextCursor), nextCursor}},
+  });
+
+  const searchRanking = (cursor: string | null) => search({
+    searchQuery: '무시되는 검색어',
+    cursor,
+    targetStores: [STORE_TYPE.USER_STORE],
+    rankingType: 'MOST_VIEWED_30D',
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('랭킹 타입이 있으면 검색어·가게 종류 없이 랭킹 API를 호출한다', async () => {
+    getStoreRankingMock.mockResolvedValue(rankingPage([1, 2], 'next'));
+
+    const result = await searchRanking(null);
+
+    expect(getStoreRankingMock).toHaveBeenCalledWith('MOST_VIEWED_30D', null, 20);
+    expect(searchStoresMock).not.toHaveBeenCalled();
+    expect(result.data).toEqual({
+      results: [{storeId: 1}, {storeId: 2}], hasMore: true, nextCursor: 'next', replace: false,
+    });
+  });
+
+  it('비활성 가게가 빠져 빈 페이지여도 커서가 있으면 다음 페이지가 있다고 본다', async () => {
+    getStoreRankingMock.mockResolvedValue(rankingPage([], 'next'));
+
+    const result = await searchRanking('prev');
+
+    expect(result.data.hasMore).toBe(true);
+    expect(result.data.nextCursor).toBe('next');
+  });
+
+  it('invalid_cursor면 처음부터 다시 조회해 목록을 교체한다', async () => {
+    getStoreRankingMock
+      .mockResolvedValueOnce({ok: false, error: 'invalid_cursor', data: null})
+      .mockResolvedValueOnce(rankingPage([3], null));
+
+    const result = await searchRanking('stale');
+
+    expect(getStoreRankingMock).toHaveBeenNthCalledWith(2, 'MOST_VIEWED_30D', null, 20);
+    expect(result.data).toEqual({results: [{storeId: 3}], hasMore: false, nextCursor: null, replace: true});
+  });
+
+  it('그 외 실패는 에러로 던진다', async () => {
+    getStoreRankingMock.mockResolvedValue({ok: false, error: 'internal', data: null});
+
+    await expect(searchRanking(null)).rejects.toThrow();
+    expect(getStoreRankingMock).toHaveBeenCalledTimes(1);
   });
 });

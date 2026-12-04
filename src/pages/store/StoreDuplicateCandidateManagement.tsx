@@ -24,6 +24,7 @@ import {
   StoreDuplicateCandidateStatus
 } from '@/types/storeDuplicateCandidate';
 import {formatDateTimeShortKo} from '@/utils/dateUtils';
+import {DAYS_OF_WEEK} from '@/utils/display/advertisementDisplay';
 import {getActivitiesStatusBadgeClass, getActivitiesStatusDisplayName} from '@/utils/display/storeDisplay';
 import StoreDetailModal from './StoreDetailModal';
 import StoreTransferResultSummary from './StoreTransferResultSummary';
@@ -148,6 +149,52 @@ const MenuList = ({menus}: { menus: StoreMenu[] }) => {
   );
 };
 
+/** HH:mm:ss → HH:mm. endTime이 startTime보다 이르면 자정을 넘기는 영업입니다. */
+const formatHours = (startTime?: string | null, endTime?: string | null): string | null => {
+  if (!startTime && !endTime) return null;
+  const start = startTime?.slice(0, 5) ?? '?';
+  const end = endTime?.slice(0, 5) ?? '?';
+  const overnight = !!startTime && !!endTime && endTime < startTime;
+  return `${start} ~ ${overnight ? '익일 ' : ''}${end}`;
+};
+
+/**
+ * 공통 영업 시간 + 요일별 영업 정보.
+ * 두 가게를 나란히 비교할 수 있도록 응답과 관계없이 월~일 7줄을 고정으로 그립니다.
+ */
+const BusinessHours = ({appearanceDays, openingHours}: Pick<CandidateStore, 'appearanceDays' | 'openingHours'>) => {
+  const days = appearanceDays ?? [];
+  const commonHours = formatHours(openingHours?.startTime, openingHours?.endTime);
+  if (days.length === 0 && !commonHours && !openingHours?.extra) {
+    return <div className="dup-panel__empty"><i className="bi bi-clock me-1"/>등록된 영업 정보가 없습니다</div>;
+  }
+  return (
+    <div className="dup-hours">
+      <div className="dup-hours__common">
+        <i className="bi bi-clock me-1" aria-hidden="true"/>
+        <span>{commonHours ?? '공통 영업 시간 없음'}</span>
+        {openingHours?.extra && <span className="dup-hours__extra">{openingHours.extra}</span>}
+      </div>
+      <ul className="dup-hours__days">
+        {DAYS_OF_WEEK.map(({key, label}) => {
+          const day = days.find(item => item.dayOfTheWeek === key);
+          const hours = formatHours(day?.openingHours?.startTime, day?.openingHours?.endTime);
+          const notes = [day?.locationDescription, day?.extra].filter(Boolean);
+          return (
+            <li key={key} className={`dup-hours__day ${day ? '' : 'dup-hours__day--off'}`}>
+              <span className="dup-hours__label">{label}</span>
+              <div className="dup-hours__content">
+                <span>{day ? (hours ?? '시간 정보 없음') : '영업 안 함'}</span>
+                {notes.map((note, index) => <span key={index} className="dup-hours__extra">{note}</span>)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
 /** 최근 활동 여부. 활동이 없는 쪽이 제거 후보로 판단하기 쉽도록 표시합니다. */
 const ActivitiesStatusBadge = ({activitiesStatus}: { activitiesStatus: ActivitiesStatus }) => {
   // getActivitiesStatusBadgeClass는 'bg-primary' 형태라 subtle 배지 클래스로 변환합니다.
@@ -178,7 +225,8 @@ const StorePanel = ({candidateStore, other, actionable, disabled, onOpenDetail, 
       </div>
     );
   }
-  const {store, menus, reviewCount, subscriberCount, imageCount, recentImages} = candidateStore;
+  const {store, menus, appearanceDays, openingHours, reviewCount, subscriberCount, imageCount, recentImages} =
+    candidateStore;
   const otherStore = other?.store ?? null;
   const blockedReason = getMergeBlockedReason(store, otherStore);
 
@@ -222,6 +270,11 @@ const StorePanel = ({candidateStore, other, actionable, disabled, onOpenDetail, 
       <div className="dup-panel__section">
         <span className="dup-panel__label">최근 이미지</span>
         <RecentImages store={store} images={recentImages} imageCount={imageCount}/>
+      </div>
+
+      <div className="dup-panel__section">
+        <span className="dup-panel__label">영업 정보</span>
+        <BusinessHours appearanceDays={appearanceDays} openingHours={openingHours}/>
       </div>
 
       <div className="dup-panel__section">

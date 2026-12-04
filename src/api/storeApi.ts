@@ -1,4 +1,4 @@
-import {SimilarStore, SimpleStore, StoreDetail, StorePreference, StoreTransferResult, StoreType} from '@/types/store';
+import {SimilarStore, SimpleStore, StoreDetail, StoreOverview, StorePreference, StoreTransferResult, StoreType} from '@/types/store';
 import {StoreChangeHistory} from '@/types/storeChangeHistory';
 import {StorePost} from '@/types/storePost';
 import {StoreMessage} from '@/types/storeMessage';
@@ -35,8 +35,8 @@ export default {
     cursor: string | null = null,
     size = 30,
     targetStores: StoreType[] | null = null
-  ): Promise<ApiResponse<PaginatedResponse<SimpleStore>>> => {
-    return apiGetPaginated<SimpleStore>(
+  ): Promise<ApiResponse<PaginatedResponse<StoreOverview>>> => {
+    return apiGetPaginated<StoreOverview>(
       '/v1/search/stores',
       {cursor, size},
       {keyword, ...buildTargetStoresParam(targetStores)}
@@ -53,8 +53,8 @@ export default {
     cursor: string | null = null,
     size = 30,
     targetStores: StoreType[] | null = null
-  ): Promise<ApiResponse<PaginatedResponse<SimpleStore>>> => {
-    return apiGetPaginated<SimpleStore>(
+  ): Promise<ApiResponse<PaginatedResponse<StoreOverview>>> => {
+    return apiGetPaginated<StoreOverview>(
       '/v1/stores',
       {cursor, size},
       buildTargetStoresParam(targetStores)

@@ -8,6 +8,10 @@ import PageHeader from '@/components/common/PageHeader';
 import FilterCard from '@/components/common/FilterCard';
 import StoreCard from '@/components/store/StoreCard';
 import rankingApi, {District, Province, RankingCriteria} from '@/api/rankingApi';
+import {StoreOverview} from '@/types/store';
+
+/** 삭제 처리 후 목록에서 표시하기 위해 클라이언트가 isDeleted를 덧붙입니다. */
+type PopularStore = StoreOverview & { isDeleted?: boolean };
 
 const RANKING_CRITERIA = {
   MOST_REVIEWS: 'MOST_REVIEWS' as RankingCriteria,
@@ -28,7 +32,7 @@ const PopularNeighborhoodStores = () => {
   const [availableDistricts, setAvailableDistricts] = useState<District[]>([]);
   const [isLoadingProvinces, setIsLoadingProvinces] = useState(false);
 
-  const [selectedStore, setSelectedStore] = useState<any>(null);
+  const [selectedStore, setSelectedStore] = useState<PopularStore | null>(null);
 
   const fetchPopularStores = useCallback(
     (cursor: string | null) => rankingApi.getPopularNeighborhoodStores(
@@ -46,7 +50,7 @@ const PopularNeighborhoodStores = () => {
     isLoading,
     hasMore,
     loadMore
-  } = useCursorPagination<any>({
+  } = useCursorPagination<PopularStore>({
     fetcher: fetchPopularStores,
     enabled: Boolean(selectedDistrict),
     deps: [selectedCriteria, selectedDistrict],
@@ -59,7 +63,7 @@ const PopularNeighborhoodStores = () => {
     onLoadMore: loadMore
   });
 
-  const handleStoreClick = useCallback((store: any) => setSelectedStore(store), []);
+  const handleStoreClick = useCallback((store: PopularStore) => setSelectedStore(store), []);
   const handleCloseModal = useCallback(() => setSelectedStore(null), []);
 
   // 지역 목록 조회
@@ -102,12 +106,13 @@ const PopularNeighborhoodStores = () => {
   }, [selectedProvince, provinces]);
 
 
-  const renderStoreCard = (store: any) => (
+  const renderStoreCard = (store: PopularStore, index: number) => (
     <StoreCard
       key={store.storeId}
       store={store}
       onClick={handleStoreClick}
       isDeleted={store.isDeleted}
+      rank={index + 1}
     />
   );
 

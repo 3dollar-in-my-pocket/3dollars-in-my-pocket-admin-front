@@ -25,6 +25,8 @@ export interface SearchFunctionResponse<T> {
     results: T[];
     hasMore: boolean;
     nextCursor: string | null;
+    /** 더보기 요청이라도 기존 목록을 이어 붙이지 않고 교체합니다 (예: 커서가 무효해 처음부터 다시 받은 경우). */
+    replace?: boolean;
   };
 }
 
@@ -102,9 +104,9 @@ export const useSearch = <T = any, SearchType extends string = string>({
         throw new Error('Search failed');
       }
 
-      const {results: newResults, hasMore: newHasMore, nextCursor} = response.data;
+      const {results: newResults, hasMore: newHasMore, nextCursor, replace} = response.data;
 
-      setResults(prev => (reset ? (newResults || []) : [...prev, ...(newResults || [])]));
+      setResults(prev => (reset || replace ? (newResults || []) : [...prev, ...(newResults || [])]));
       setHasMore(Boolean(newHasMore));
       cursorRef.current = nextCursor || null;
     } catch (error) {

@@ -1,5 +1,7 @@
 // Store related type definitions and constants
 import {Address, Location, Writer} from './domain';
+import type {StoreImage} from './storeImage';
+import type {Review} from './review';
 
 // Store status types (using common STATUS constants)
 export const STORE_STATUS = {
@@ -121,6 +123,40 @@ export interface SimpleStore {
   distanceMeters?: number | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** 전국 가게 랭킹 타입 (GET /v1/ranking/stores의 rankingType) */
+export const STORE_RANKING_TYPES = {
+  POPULAR_30D: 'POPULAR_30D',
+  MOST_VIEWED_30D: 'MOST_VIEWED_30D',
+  MOST_VISITED_30D: 'MOST_VISITED_30D',
+  MOST_FAVORITED: 'MOST_FAVORITED',
+  MOST_REVIEWED: 'MOST_REVIEWED'
+} as const;
+
+export type StoreRankingType = typeof STORE_RANKING_TYPES[keyof typeof STORE_RANKING_TYPES];
+
+/** StoreRankingMetricKey — 오늘 버전 랭킹의 가게 활동 지표 키 */
+export type StoreRankingMetricKey =
+  | 'VIEW_COUNT'
+  | 'UNIQUE_VIEW_COUNT'
+  | 'VISIT_SUCCESS_COUNT'
+  | 'VISIT_FAIL_COUNT'
+  | 'FAVORITE_COUNT'
+  | 'REVIEW_COUNT';
+
+/**
+ * StoreOverviewResponse — 가게 목록·검색·랭킹 응답
+ * recentImages/recentReviews의 store·writer는 항상 null입니다.
+ */
+export interface StoreOverview extends SimpleStore {
+  metadata: StoreMetadata;
+  /** 랭킹에 들지 않은 타입의 지표는 키가 없습니다(0으로 간주). 랭킹 대상이 아니면 빈 객체입니다. */
+  activityMetrics: Partial<Record<StoreRankingMetricKey, number>>;
+  /** 최신 ACTIVE 이미지 최대 3개 */
+  recentImages: StoreImage[];
+  /** 최신 리뷰 최대 3개 (삭제 리뷰 제외) */
+  recentReviews: Review[];
 }
 
 /** SimilarStoreResponse — 유사 가게 찾기 결과 (score 내림차순) */
