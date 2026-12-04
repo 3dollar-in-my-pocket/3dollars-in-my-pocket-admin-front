@@ -22,7 +22,6 @@ import {formatDateTimeShortKo as formatDateTime} from '@/utils/dateUtils';
 import useConfirm from '@/hooks/useConfirm';
 
 /** 카드에 한 번에 노출하는 이미지 개수 */
-const VISIBLE_IMAGES = 4;
 
 /** 블라인드 일괄 처리 API가 한 번에 받을 수 있는 최대 리뷰 수 */
 const MAX_BULK_SELECTION = 50;
@@ -264,21 +263,17 @@ const ReviewManagement = () => {
 
                       {/* 리뷰 이미지 */}
                       {review.images && review.images.length > 0 && (
-                        <div className="d-flex gap-2 flex-wrap mt-3">
-                          {review.images.slice(0, VISIBLE_IMAGES).map((image, imgIndex) => (
+                        <div className="review-thumbs mt-3">
+                          {review.images.map((image, imgIndex) => (
                             <div key={imgIndex} className="review-thumb">
                               <img
                                 src={image.imageUrl}
                                 alt={`리뷰 이미지 ${imgIndex + 1}`}
+                                loading="lazy"
                                 onError={(e: any) => {
                                   e.target.style.visibility = 'hidden';
                                 }}
                               />
-                              {imgIndex === VISIBLE_IMAGES - 1 && review.images.length > VISIBLE_IMAGES && (
-                                <span className="review-thumb__more">
-                                  +{review.images.length - VISIBLE_IMAGES}
-                                </span>
-                              )}
                             </div>
                           ))}
                         </div>
@@ -426,9 +421,9 @@ const ReviewManagement = () => {
                   <span className="detail-field__label">
                     첨부 이미지 {selectedReview.images.length}개
                   </span>
-                  <div className="row g-2 mt-1">
+                  <div className="review-thumbs mt-1">
                     {selectedReview.images.map((image, index) => (
-                      <div key={index} className="col-6 col-md-4 col-lg-3">
+                      <div key={index}>
                         <button
                           type="button"
                           className="review-figure"

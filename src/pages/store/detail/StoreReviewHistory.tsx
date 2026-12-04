@@ -205,29 +205,21 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
 
               {/* 리뷰 이미지들 */}
               {review.images && review.images.length > 0 && (
-                <div className="row g-2 mt-2">
-                  {review.images.slice(0, 3).map((image, imgIndex) => (
-                    <div key={imgIndex} className="col-4 col-md-3">
-                      <div className="store-post__image position-relative" style={{aspectRatio: 1}}>
-                        <img
-                          src={image.imageUrl}
-                          alt={`리뷰 이미지 ${imgIndex + 1}`}
-                          loading="lazy"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleReviewClick(review);
-                          }}
-                          onError={(e: any) => {
-                            e.target.style.display = 'none';
-                          }}
-                        />
-                        {imgIndex === 2 && review.images.length > 3 && (
-                          <div
-                            className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-75 text-white small">
-                            +{review.images.length - 3}
-                          </div>
-                        )}
-                      </div>
+                <div className="review-thumbs mt-2">
+                  {review.images.map((image, imgIndex) => (
+                    <div key={imgIndex} className="review-thumb">
+                      <img
+                        src={image.imageUrl}
+                        alt={`리뷰 이미지 ${imgIndex + 1}`}
+                        loading="lazy"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleReviewClick(review);
+                        }}
+                        onError={(e: any) => {
+                          e.target.style.visibility = 'hidden';
+                        }}
+                      />
                     </div>
                   ))}
                 </div>
@@ -302,11 +294,11 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                   {selectedReview.images && selectedReview.images.length > 0 && (
                     <div className="col-12">
                       <label className="form-label fw-bold">첨부 이미지 ({selectedReview.images.length}개)</label>
-                      <div className="row g-2">
+                      <div className="review-thumbs">
                         {selectedReview.images.map((image, index) => (
-                          <div key={index} className="col-6 col-md-4 col-lg-3">
+                          <div key={index}>
                             <div className="item-card">
-                              <div className="store-post__image" style={{aspectRatio: 1}}>
+                              <div className="store-post__image">
                                 <img
                                   src={image.imageUrl}
                                   alt={`리뷰 이미지 ${index + 1}`}

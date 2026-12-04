@@ -234,25 +234,17 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
               </div>
 
               {review.images && review.images.length > 0 && (
-                <div className="row g-2 mt-2">
-                  {review.images.slice(0, 3).map((image, idx) => (
-                    <div key={idx} className="col-4 col-md-3">
-                      <div className="store-post__image position-relative" style={{aspectRatio: 1}}>
-                        <img
-                          src={image.imageUrl}
-                          alt={`리뷰 이미지 ${idx + 1}`}
-                          loading="lazy"
-                          onError={(e: any) => {
-                            e.target.style.display = 'none';
-                          }}
-                        />
-                        {idx === 2 && review.images.length > 3 && (
-                          <div
-                            className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-75 text-white small">
-                            +{review.images.length - 3}
-                          </div>
-                        )}
-                      </div>
+                <div className="review-thumbs mt-2">
+                  {review.images.map((image, idx) => (
+                    <div key={idx} className="review-thumb">
+                      <img
+                        src={image.imageUrl}
+                        alt={`리뷰 이미지 ${idx + 1}`}
+                        loading="lazy"
+                        onError={(e: any) => {
+                          e.target.style.visibility = 'hidden';
+                        }}
+                      />
                     </div>
                   ))}
                 </div>
@@ -338,10 +330,10 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                   {selectedReview.images && selectedReview.images.length > 0 && (
                     <div className="col-12">
                       <label className="form-label fw-bold">리뷰 이미지 ({selectedReview.images.length}개)</label>
-                      <div className="row g-2">
+                      <div className="review-thumbs">
                         {selectedReview.images.map((image, idx) => (
-                          <div key={idx} className="col-6 col-md-4">
-                            <div className="store-post__image" style={{aspectRatio: 1}}>
+                          <div key={idx}>
+                            <div className="store-post__image">
                               <img
                                 src={image.imageUrl}
                                 alt={`리뷰 이미지 ${idx + 1}`}

@@ -1463,6 +1463,37 @@ table.data-table .num {
   font-weight: 700;
 }
 
+/* 리뷰 이미지 스트립: 목록·모달 모두 동일한 고정 크기, 넘치면 가로 스크롤 */
+.review-thumbs {
+  --review-thumb-size: 200px;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.review-thumbs > * {
+  flex: 0 0 var(--review-thumb-size);
+  width: var(--review-thumb-size);
+}
+
+.review-thumbs .review-thumb {
+  height: var(--review-thumb-size);
+  border-radius: 12px;
+}
+
+.review-thumbs .store-post__image,
+.review-thumbs .review-figure img {
+  width: 100%;
+  height: var(--review-thumb-size);
+}
+
+@media (max-width: 576px) {
+  .review-thumbs {
+    --review-thumb-size: 160px;
+  }
+}
+
 /* 모달 내 이미지 갤러리 */
 .review-figure {
   display: block;
