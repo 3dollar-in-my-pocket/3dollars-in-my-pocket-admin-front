@@ -20,6 +20,7 @@ import useBulkSelection from '@/hooks/useBulkSelection';
 
 import {formatDateTimeShortKo as formatDateTime} from '@/utils/dateUtils';
 import useConfirm from '@/hooks/useConfirm';
+import ImageStrip from '@/components/common/ImageStrip';
 
 /** 카드에 한 번에 노출하는 이미지 개수 */
 
@@ -263,7 +264,7 @@ const ReviewManagement = () => {
 
                       {/* 리뷰 이미지 */}
                       {review.images && review.images.length > 0 && (
-                        <div className="review-thumbs mt-3">
+                        <ImageStrip className="mt-3">
                           {review.images.map((image, imgIndex) => (
                             <div key={imgIndex} className="review-thumb">
                               <img
@@ -276,7 +277,7 @@ const ReviewManagement = () => {
                               />
                             </div>
                           ))}
-                        </div>
+                        </ImageStrip>
                       )}
 
                       {/* 작성자 + 작성일 */}
@@ -421,7 +422,7 @@ const ReviewManagement = () => {
                   <span className="detail-field__label">
                     첨부 이미지 {selectedReview.images.length}개
                   </span>
-                  <div className="review-thumbs mt-1">
+                  <ImageStrip className="mt-1">
                     {selectedReview.images.map((image, index) => (
                       <div key={index}>
                         <button
@@ -435,7 +436,7 @@ const ReviewManagement = () => {
                         </button>
                       </div>
                     ))}
-                  </div>
+                  </ImageStrip>
                 </div>
               )}
             </div>

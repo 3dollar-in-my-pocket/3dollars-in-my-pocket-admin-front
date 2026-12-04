@@ -10,6 +10,7 @@ import {
   getTotalStickerCount,
   isPostEdited
 } from '@/utils/display/storePostDisplay';
+import ImageStrip from '@/components/common/ImageStrip';
 
 interface StorePostItemProps {
   post: StorePost;
@@ -67,15 +68,13 @@ const StorePostItem: React.FC<StorePostItemProps> = ({post, onClick, onStoreClic
         {post.body && <p className="store-post__body mb-0">{post.body}</p>}
 
         {imageSections.length > 0 && (
-          <div className="row g-2 mt-2">
+          <ImageStrip className="mt-2">
             {imageSections.map((section, index) => (
-              <div key={index} className={imageSections.length === 1 ? 'col-12' : 'col-6'}>
-                <div className="store-post__image" style={{aspectRatio: section.ratio || 1}}>
-                  <img src={section.url} alt={`소식 이미지 ${index + 1}`} loading="lazy"/>
-                </div>
+              <div key={index} className="store-post__image">
+                <img src={section.url} alt={`소식 이미지 ${index + 1}`} loading="lazy"/>
               </div>
             ))}
-          </div>
+          </ImageStrip>
         )}
 
         {post.stickers && post.stickers.length > 0 && (

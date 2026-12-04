@@ -11,6 +11,7 @@ import {Review, ReviewStatus} from "@/types/review";
 import {ActivitiesStatus, SimpleStore} from "@/types/store";
 import {formatDateTimeKo as formatDateTime} from "@/utils/dateUtils";
 import useConfirm from "@/hooks/useConfirm";
+import ImageStrip from '@/components/common/ImageStrip';
 
 interface UserReviewHistoryProps {
   userId: string;
@@ -234,7 +235,7 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
               </div>
 
               {review.images && review.images.length > 0 && (
-                <div className="review-thumbs mt-2">
+                <ImageStrip className="mt-2">
                   {review.images.map((image, idx) => (
                     <div key={idx} className="review-thumb">
                       <img
@@ -247,7 +248,7 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                       />
                     </div>
                   ))}
-                </div>
+                </ImageStrip>
               )}
 
               {review.createdAt && (
@@ -330,7 +331,7 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                   {selectedReview.images && selectedReview.images.length > 0 && (
                     <div className="col-12">
                       <label className="form-label fw-bold">리뷰 이미지 ({selectedReview.images.length}개)</label>
-                      <div className="review-thumbs">
+                      <ImageStrip>
                         {selectedReview.images.map((image, idx) => (
                           <div key={idx}>
                             <div className="store-post__image">
@@ -345,7 +346,7 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                             </div>
                           </div>
                         ))}
-                      </div>
+                      </ImageStrip>
                     </div>
                   )}
                   <div className="col-md-6">

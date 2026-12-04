@@ -9,6 +9,7 @@ import {Review} from "@/types/review";
 import {ActivityAuthor} from "@/types/domain";
 import {formatDateTimeShortKo as formatDateTime} from "@/utils/dateUtils";
 import useConfirm from "@/hooks/useConfirm";
+import ImageStrip from '@/components/common/ImageStrip';
 
 interface StoreReviewHistoryProps {
   storeId: string;
@@ -205,7 +206,7 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
 
               {/* 리뷰 이미지들 */}
               {review.images && review.images.length > 0 && (
-                <div className="review-thumbs mt-2">
+                <ImageStrip className="mt-2">
                   {review.images.map((image, imgIndex) => (
                     <div key={imgIndex} className="review-thumb">
                       <img
@@ -222,7 +223,7 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                       />
                     </div>
                   ))}
-                </div>
+                </ImageStrip>
               )}
 
               <div className="d-flex justify-content-end mt-2">
@@ -294,7 +295,7 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                   {selectedReview.images && selectedReview.images.length > 0 && (
                     <div className="col-12">
                       <label className="form-label fw-bold">첨부 이미지 ({selectedReview.images.length}개)</label>
-                      <div className="review-thumbs">
+                      <ImageStrip>
                         {selectedReview.images.map((image, index) => (
                           <div key={index}>
                             <div className="item-card">
@@ -317,7 +318,7 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                             </div>
                           </div>
                         ))}
-                      </div>
+                      </ImageStrip>
                     </div>
                   )}
                   <div className="col-md-6">

@@ -1463,34 +1463,60 @@ table.data-table .num {
   font-weight: 700;
 }
 
-/* 리뷰 이미지 스트립: 목록·모달 모두 동일한 고정 크기, 넘치면 가로 스크롤 */
-.review-thumbs {
-  --review-thumb-size: 200px;
+/* 이미지 스트립(리뷰·소식): 목록·모달 모두 동일한 고정 크기, 넘치면 가로 스크롤 */
+.image-strip {
+  --image-strip-size: 200px;
   display: flex;
   gap: 0.5rem;
   overflow-x: auto;
-  padding-bottom: 0.25rem;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.5rem;
+  cursor: grab;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
-.review-thumbs > * {
-  flex: 0 0 var(--review-thumb-size);
-  width: var(--review-thumb-size);
+.image-strip::-webkit-scrollbar {
+  height: 8px;
 }
 
-.review-thumbs .review-thumb {
-  height: var(--review-thumb-size);
+.image-strip::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background-color: #cbd5e1;
+}
+
+.image-strip::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.image-strip--dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.image-strip img {
+  -webkit-user-drag: none;
+}
+
+.image-strip > * {
+  flex: 0 0 var(--image-strip-size);
+  width: var(--image-strip-size);
+}
+
+.image-strip .review-thumb {
+  height: var(--image-strip-size);
   border-radius: 12px;
 }
 
-.review-thumbs .store-post__image,
-.review-thumbs .review-figure img {
+.image-strip .store-post__image,
+.image-strip .review-figure img {
   width: 100%;
-  height: var(--review-thumb-size);
+  height: var(--image-strip-size);
 }
 
 @media (max-width: 576px) {
-  .review-thumbs {
-    --review-thumb-size: 160px;
+  .image-strip {
+    --image-strip-size: 160px;
   }
 }
 
