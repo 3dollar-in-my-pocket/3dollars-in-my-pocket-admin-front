@@ -8,6 +8,7 @@ import useModalForm from "@/hooks/useModalForm";
 import DetailField from "@/components/common/DetailField";
 import {Faq, FaqCategory} from "@/types/faq";
 import useConfirm from "@/hooks/useConfirm";
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface FaqFormData {
   application: string;
@@ -239,10 +240,10 @@ const FaqEditModal = ({
               </h3>
               <div className="row g-3">
                 <DetailField label="생성일자" className="col-6">
-                  {formatDateTime(selectedFaq.createdAt)}
+                  <RelativeTime date={selectedFaq.createdAt}/>
                 </DetailField>
                 <DetailField label="수정일자" className="col-6">
-                  {formatDateTime(selectedFaq.updatedAt)}
+                  <RelativeTime date={selectedFaq.updatedAt}/>
                 </DetailField>
               </div>
             </div>

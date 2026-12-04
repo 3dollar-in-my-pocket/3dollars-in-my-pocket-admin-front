@@ -16,7 +16,8 @@ import {
   PointHistorySource,
   RaffleEnteredPointSource,
 } from '@/types/point';
-import {formatDateTimeKo} from '@/utils/dateUtils';
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatRelativeTime} from '@/utils/dateUtils';
 
 interface UserPointTabProps {
   userId: string;
@@ -132,7 +133,7 @@ const UserPointTab = ({userId, isActive, onPointRevoked}: UserPointTabProps) => 
       details: [
         {label: '티켓', value: ticketLabelOf(ticket)},
         {label: '내역', value: history.description || history.reason},
-        {label: '적립일', value: formatDateTimeKo(history.occurredAt)},
+        {label: '적립일', value: formatRelativeTime(history.occurredAt)},
         {label: '회수 금액', value: formatAmount(-history.amount)},
       ],
       confirmLabel: '회수',
@@ -258,7 +259,7 @@ const UserPointTab = ({userId, isActive, onPointRevoked}: UserPointTabProps) => 
                     />
                   )}
                   <p className="item-card__desc">
-                    {formatDateTimeKo(history.occurredAt)}
+                    <RelativeTime date={history.occurredAt}/>
                     {sourceTitle && history.description && <> · {history.description}</>}
                   </p>
                 </div>

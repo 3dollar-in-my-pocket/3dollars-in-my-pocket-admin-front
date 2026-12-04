@@ -102,9 +102,11 @@ const StorePostManagement = () => {
           )}
 
           {posts.length > 0 && (
-            <div className="mx-auto" style={{maxWidth: '760px'}}>
+            <div className="row g-3">
               {posts.map(post => (
-                <StorePostItem key={post.postId} post={post} onClick={setSelectedPost} onStoreClick={setSelectedStore}/>
+                <div key={post.postId} className="col-12 col-lg-6">
+                  <StorePostItem post={post} onClick={setSelectedPost} onStoreClick={setSelectedStore}/>
+                </div>
               ))}
             </div>
           )}

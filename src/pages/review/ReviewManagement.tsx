@@ -4,10 +4,9 @@ import {Modal} from 'react-bootstrap';
 import {toast} from 'react-toastify';
 import reviewApi from '@/api/reviewApi';
 import {Review} from '@/types/review';
-
 import UserDetailModal from '@/pages/user/UserDetailModal';
 import StoreDetailModal from '@/pages/store/StoreDetailModal';
-import StoreCardHeader from '@/components/StoreCardHeader';
+import StoreActivityCard, {ActivityCardFooter} from '@/components/store/StoreActivityCard';
 import useInfiniteScroll from '@/hooks/useInfiniteScroll';
 import useCursorPagination from '@/hooks/useCursorPagination';
 import EmptyState from '@/components/common/EmptyState';
@@ -18,17 +17,16 @@ import DetailField from '@/components/common/DetailField';
 import BulkSelectionToolbar from '@/components/common/BulkSelectionToolbar';
 import useBulkSelection from '@/hooks/useBulkSelection';
 
-import {formatDateTimeShortKo as formatDateTime} from '@/utils/dateUtils';
 import useConfirm from '@/hooks/useConfirm';
+import ImageStrip from '@/components/common/ImageStrip';
+import RelativeTime from '@/components/common/RelativeTime';
 
 /** 카드에 한 번에 노출하는 이미지 개수 */
-const VISIBLE_IMAGES = 4;
 
 /** 블라인드 일괄 처리 API가 한 번에 받을 수 있는 최대 리뷰 수 */
 const MAX_BULK_SELECTION = 50;
 
 const STATUS_CONFIG: Record<string, { className: string; icon: string; text: string }> = {
-  POSTED: {className: 'bg-success-subtle text-success-emphasis', icon: 'bi-eye-fill', text: '활성'},
   FILTERED: {className: 'bg-warning-subtle text-warning-emphasis', icon: 'bi-eye-slash-fill', text: '블라인드'},
   DELETED: {className: 'bg-danger-subtle text-danger-emphasis', icon: 'bi-trash-fill', text: '삭제됨'}
 };
@@ -66,7 +64,9 @@ const ReviewManagement = () => {
     threshold: 0.1
   });
 
+  // 정상 게시(POSTED) 리뷰는 라벨 없이 두고, 블라인드·삭제만 표시합니다.
   const getStatusBadge = (status: string) => {
+    if (status === 'POSTED') return null;
     const config = STATUS_CONFIG[status]
       || {className: 'bg-secondary-subtle text-secondary-emphasis', icon: 'bi-question-circle-fill', text: '알 수 없음'};
 
@@ -223,94 +223,61 @@ const ReviewManagement = () => {
             <div className="row g-3">
               {reviews.map((review, index) => (
                 <div key={review.reviewId} className="col-12 col-lg-6">
-                  <div
-                    className={`item-card item-card--clickable h-100 ${selection.isSelected(review.reviewId) ? 'border border-primary border-2' : ''}`}
+                  <StoreActivityCard
+                    store={review.store ?? null}
+                    onStoreClick={handleStoreClick}
                     onClick={() => setSelectedReview(review)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedReview(review);
-                      }
-                    }}
-                  >
-                    <div className="item-card__body">
+                    selected={selection.isSelected(review.reviewId)}
+                    deleted={review.status === 'DELETED'}
+                    deletedLabel="삭제된 리뷰"
+                    headerAction={(
                       <button type="button"
-                              className={`btn btn-sm float-end ms-2 review-select-button ${selection.isSelected(review.reviewId) ? 'btn-primary' : 'btn-outline-secondary'}`}
+                              className={`btn btn-sm review-select-button ${selection.isSelected(review.reviewId) ? 'btn-primary' : 'btn-outline-secondary'}`}
                               disabled={review.status === 'DELETED'} aria-pressed={selection.isSelected(review.reviewId)}
                               aria-label={`리뷰 ${review.reviewId} ${selection.isSelected(review.reviewId) ? '선택 해제' : '선택'}`}
                               onClick={e => { e.stopPropagation(); selection.toggle(review.reviewId, index, e); }}>
                         <i className={`bi ${selection.isSelected(review.reviewId) ? 'bi-check-square-fill' : 'bi-square'} me-1`}/>
-                        {review.status === 'DELETED' ? '선택 불가' : selection.isSelected(review.reviewId) ? '선택됨' : '선택'}
+                        {selection.isSelected(review.reviewId) ? '선택됨' : '선택'}
                       </button>
-                      {/* 가게 + 평점 */}
-                      <StoreCardHeader
-                        store={review.store}
-                        onStoreClick={handleStoreClick}
-                        badges={getStatusBadge(review.status)}
-                        aside={(
-                          <span className="rating-badge flex-shrink-0">
-                            <i className="bi bi-star-fill"/>
-                            {review.rating?.toFixed(1)}
-                          </span>
-                        )}
-                      />
-
-                      {/* 리뷰 내용 */}
-                      {review.contents && (
-                        <p className="item-card__desc mt-3 mb-0 text-clamp-3">{review.contents}</p>
-                      )}
-
-                      {/* 리뷰 이미지 */}
-                      {review.images && review.images.length > 0 && (
-                        <div className="d-flex gap-2 flex-wrap mt-3">
-                          {review.images.slice(0, VISIBLE_IMAGES).map((image, imgIndex) => (
-                            <div key={imgIndex} className="review-thumb">
-                              <img
-                                src={image.imageUrl}
-                                alt={`리뷰 이미지 ${imgIndex + 1}`}
-                                onError={(e: any) => {
-                                  e.target.style.visibility = 'hidden';
-                                }}
-                              />
-                              {imgIndex === VISIBLE_IMAGES - 1 && review.images.length > VISIBLE_IMAGES && (
-                                <span className="review-thumb__more">
-                                  +{review.images.length - VISIBLE_IMAGES}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* 작성자 + 작성일 */}
-                      <div className="d-flex justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
-                        <div className="small text-secondary">
-                          작성자:{' '}
-                          {review.writer ? (
-                            <button
-                              type="button"
-                              className="btn btn-link btn-sm p-0 align-baseline"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleAuthorClick(review.writer);
-                              }}
-                            >
-                              {review.writer.name || '익명'}
-                              <i className="bi bi-box-arrow-up-right ms-1"/>
-                            </button>
-                          ) : (
-                            <span>익명</span>
-                          )}
-                        </div>
-                        <span className="small text-secondary">
-                          <i className="bi bi-clock me-1"/>
-                          {formatDateTime(review.createdAt)}
+                    )}
+                    footer={(
+                      <ActivityCardFooter author={review.writer} onAuthorClick={handleAuthorClick}
+                                          date={review.createdAt}/>
+                    )}
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="rating-badge">
+                        <i className="bi bi-star-fill"/>
+                        {review.rating?.toFixed(1)}
+                      </span>
+                      {review.status === 'FILTERED' && (
+                        <span className="badge bg-warning-subtle text-warning-emphasis" title="블라인드 처리된 리뷰">
+                          <i className="bi bi-eye-slash-fill me-1"/>블라인드
                         </span>
-                      </div>
+                      )}
                     </div>
-                  </div>
+
+                    {review.contents && (
+                      <p className="item-card__desc m-0 text-clamp-3">{review.contents}</p>
+                    )}
+
+                    {review.images && review.images.length > 0 && (
+                      <ImageStrip>
+                        {review.images.map((image, imgIndex) => (
+                          <div key={imgIndex} className="review-thumb">
+                            <img
+                              src={image.imageUrl}
+                              alt={`리뷰 이미지 ${imgIndex + 1}`}
+                              loading="lazy"
+                              onError={(e: any) => {
+                                e.target.style.visibility = 'hidden';
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </ImageStrip>
+                    )}
+                  </StoreActivityCard>
                 </div>
               ))}
             </div>
@@ -407,10 +374,10 @@ const ReviewManagement = () => {
                 )}
               </DetailField>
               <DetailField label="작성일" className="col-12 col-md-6">
-                {formatDateTime(selectedReview.createdAt)}
+                <RelativeTime date={selectedReview.createdAt}/>
               </DetailField>
               <DetailField label="수정일" className="col-12 col-md-6">
-                {formatDateTime(selectedReview.updatedAt)}
+                <RelativeTime date={selectedReview.updatedAt}/>
               </DetailField>
 
               <DetailField label="리뷰 내용" className="col-12">
@@ -426,21 +393,16 @@ const ReviewManagement = () => {
                   <span className="detail-field__label">
                     첨부 이미지 {selectedReview.images.length}개
                   </span>
-                  <div className="row g-2 mt-1">
+                  <ImageStrip className="mt-1">
                     {selectedReview.images.map((image, index) => (
-                      <div key={index} className="col-6 col-md-4 col-lg-3">
-                        <button
-                          type="button"
-                          className="review-figure"
-                          onClick={() => window.open(image.imageUrl, '_blank', 'noopener,noreferrer')}
-                          title="새 창에서 원본 보기"
-                        >
+                      <div key={index}>
+                        <div className="review-figure">
                           <img src={image.imageUrl} alt={`리뷰 이미지 ${index + 1}`}/>
                           <span className="review-figure__meta">{image.width} × {image.height}</span>
-                        </button>
+                        </div>
                       </div>
                     ))}
-                  </div>
+                  </ImageStrip>
                 </div>
               )}
             </div>

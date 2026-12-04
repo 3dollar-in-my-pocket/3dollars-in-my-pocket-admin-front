@@ -432,6 +432,179 @@ table.data-table .num {
   font-weight: 500;
 }
 
+/* ---------- 가게 카드 개요 (지표·최신 이미지/리뷰) ---------- */
+.store-card__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  background-color: #eef2ff;
+  color: #4338ca;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 삭제·자동 삭제된 가게: 흐리게 처리 (호버하면 조금 선명하게) */
+.store-card--inactive {
+  opacity: 0.6;
+  filter: grayscale(1);
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.store-card--inactive:hover {
+  opacity: 0.85;
+}
+
+/* 가게 카드 제목: 이름만 말줄임, 활동 아이콘·사장님 직영점 배지는 항상 노출 */
+.store-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* 최근 활동 있는 가게 표시 (StoreActivityIcon) */
+.store-activity-icon {
+  margin-left: 0.25rem;
+  color: #f59e0b;
+  font-size: 0.875em;
+}
+
+.store-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.store-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.store-card__link:hover {
+  text-decoration: underline;
+}
+
+.store-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--page-border, #e2e8f0);
+  list-style: none;
+}
+
+.store-card__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--page-border, #e2e8f0);
+  border-radius: 999px;
+  background-color: #f8fafc;
+  color: var(--page-text-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.store-card__stat strong {
+  color: var(--page-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-card__stat-sub {
+  color: var(--page-text-subtle);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-card__stat--alert {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+.store-card__stat--alert strong {
+  color: #b91c1c;
+}
+
+.image-strip.store-card__thumbs {
+  --image-strip-size: 120px;
+  margin-top: 0.75rem;
+}
+
+.store-card__thumbs img {
+  height: var(--image-strip-size);
+  border-radius: 0.5rem;
+  background-color: #f1f5f9;
+  object-fit: cover;
+}
+
+.image-strip.store-card__reviews {
+  --image-strip-size: 220px;
+  margin-top: 0.75rem;
+}
+
+.store-card__review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--page-border, #e2e8f0);
+  border-radius: 0.5rem;
+  background-color: #f8fafc;
+  color: #334155;
+  font-size: 0.75rem;
+}
+
+.store-card__review-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.store-card__review-rating {
+  flex-shrink: 0;
+  color: #b45309;
+  font-weight: 700;
+}
+
+.store-card__review-rating .bi {
+  margin-right: 0.125rem;
+}
+
+.store-card__review-date {
+  margin-left: auto;
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-card__review-text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}
+
 /* ---------- 광고 상태별 강조 ---------- */
 /* 카드 왼쪽 컬러 바로 진행중 / 예정 / 종료를 한눈에 구분한다 */
 .ad-card {
@@ -1375,6 +1548,63 @@ table.data-table .num {
   font-weight: 700;
 }
 
+/* 이미지 스트립(리뷰·소식): 목록·모달 모두 동일한 고정 크기, 넘치면 가로 스크롤 */
+.image-strip {
+  --image-strip-size: 200px;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.5rem;
+  cursor: grab;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.image-strip::-webkit-scrollbar {
+  height: 8px;
+}
+
+.image-strip::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background-color: #cbd5e1;
+}
+
+.image-strip::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.image-strip--dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.image-strip img {
+  -webkit-user-drag: none;
+}
+
+.image-strip > * {
+  flex: 0 0 var(--image-strip-size);
+  width: var(--image-strip-size);
+}
+
+.image-strip > .review-thumb {
+  height: var(--image-strip-size);
+  border-radius: 12px;
+}
+
+.image-strip .store-post__image,
+.image-strip .review-figure img {
+  width: 100%;
+  height: var(--image-strip-size);
+}
+
+@media (max-width: 576px) {
+  .image-strip {
+    --image-strip-size: 160px;
+  }
+}
+
 /* 모달 내 이미지 갤러리 */
 .review-figure {
   display: block;
@@ -1523,8 +1753,8 @@ table.data-table .num {
 }
 
 /* ---------- 가게 메시지 발송 이력 ---------- */
-.store-message-card .item-card__body {
-  padding: 0.5rem;
+/* 본문을 휴대폰 알림 영역처럼 보이게 한다 */
+.store-message-card .activity-card__content {
   background: #e9eef5;
 }
 
@@ -1552,22 +1782,9 @@ table.data-table .num {
   border-radius: 4px;
 }
 
-.store-message-card__time {
-  margin-left: auto;
-  font-weight: 400;
-}
-
-.store-message-card__header {
-  margin-bottom: 0.375rem;
-}
-
-.store-message-card .form-chips {
-  margin-top: 0;
-}
-
 /* 실제 푸시 알림처럼 제목 아래에 본문을 간결하게 배치한다. */
 .store-message-card__body {
-  margin-top: 0.625rem;
+  margin-top: 0;
   color: #334155;
   font-size: 0.8125rem;
   line-height: 1.55;
@@ -3545,6 +3762,64 @@ table.data-table .num {
   color: #15803d;
 }
 
+.dup-hours {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--page-border-soft);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  color: #334155;
+}
+
+.dup-hours__common {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.375rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--page-border-soft);
+  font-weight: 600;
+}
+
+.dup-hours__days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dup-hours__day {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.25rem 0;
+}
+
+.dup-hours__day + .dup-hours__day {
+  border-top: 1px dashed var(--page-border-soft);
+}
+
+.dup-hours__day--off {
+  color: var(--page-text-subtle);
+}
+
+.dup-hours__label {
+  flex-shrink: 0;
+  width: 1.25rem;
+  font-weight: 600;
+}
+
+.dup-hours__content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dup-hours__extra {
+  color: var(--page-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
 .dup-menu {
   overflow-y: auto;
   max-height: 240px;
@@ -3595,4 +3870,363 @@ table.data-table .num {
   color: #1d4ed8;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 이미지 크게 보기 (ImageViewerModal) ---------- */
+/* 다른 모달 위에서도 열리도록 Bootstrap 모달(1055)보다 한 단계 위에 둔다 */
+.image-viewer__backdrop.modal-backdrop {
+  z-index: 1065;
+  --bs-backdrop-opacity: 0.9;
+}
+
+.modal.image-viewer {
+  z-index: 1070;
+}
+
+.image-viewer__content.modal-content {
+  position: relative;
+  border: 0;
+  background-color: rgba(15, 23, 42, 0.96);
+  color: #fff;
+}
+
+.image-viewer__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 3.5rem 4rem;
+}
+
+.image-viewer__image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 0.25rem;
+  user-select: none;
+}
+
+.image-viewer__toolbar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.image-viewer__counter {
+  margin-right: auto;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.image-viewer__action,
+.image-viewer__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.image-viewer__action {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.125rem;
+}
+
+.image-viewer__action:hover,
+.image-viewer__nav:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.image-viewer__nav {
+  position: absolute;
+  top: 50%;
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.5rem;
+  transform: translateY(-50%);
+}
+
+.image-viewer__nav--prev {
+  left: 0.75rem;
+}
+
+.image-viewer__nav--next {
+  right: 0.75rem;
+}
+
+@media (max-width: 576px) {
+  .image-viewer__stage {
+    padding: 3.5rem 0.5rem;
+  }
+
+  .image-viewer__nav {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+/* 클릭하면 크게 볼 수 있는 이미지 */
+.image-strip img,
+.zoomable-image,
+.zoomable-image img,
+.review-thumb--zoomable {
+  cursor: zoom-in;
+}
+
+button.review-thumb--zoomable {
+  display: block;
+  padding: 0;
+}
+
+/* ---------- 가게 활동 카드 (StoreActivityCard) ---------- */
+/* 상단 가게 정보 / 본문 데이터 / 하단 메타 3단 구성 */
+.activity-card {
+  overflow: hidden;
+}
+
+.activity-card__store {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--page-border);
+  background-color: #f8fafc;
+}
+
+.activity-card__store-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.activity-card__store-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--page-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.activity-card__store-name:not(:disabled):hover {
+  color: var(--app-accent, #3b82f6);
+}
+
+.activity-card__store-name:disabled {
+  opacity: 1;
+}
+
+.activity-card__store-name--empty {
+  color: var(--page-text-subtle);
+  font-weight: 600;
+}
+
+.activity-card__store-link {
+  flex-shrink: 0;
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+}
+
+.activity-card__store-action {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.activity-card__store-address {
+  overflow: hidden;
+  margin: 0.125rem 0 0;
+  color: var(--page-text-subtle);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 삭제된 가게: 가게 영역만 흐리게 + 가게명 취소선 */
+.activity-card__store--inactive {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.activity-card__store--inactive .activity-card__store-name .text-truncate {
+  text-decoration: line-through;
+}
+
+.activity-card__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem;
+}
+
+.activity-card__content-action {
+  align-self: flex-end;
+}
+
+.activity-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border-top: 1px solid var(--page-border-soft, #f1f5f9);
+  color: var(--page-text-subtle);
+  font-size: 0.75rem;
+}
+
+.activity-card__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.activity-card__author-link {
+  font-size: 0.75rem;
+}
+
+/* 삭제된 데이터: 카드 전체를 흐리게 (호버 시 조금 선명하게) */
+.activity-card--deleted {
+  filter: grayscale(1);
+  opacity: 0.5;
+  transition: opacity 0.15s ease;
+}
+
+.activity-card--deleted:hover {
+  opacity: 0.8;
+}
+
+/* ---------- 가게 이미지 타일 (StoreImageTile) ---------- */
+/* ImageStrip 안에서 같은 가게의 이미지를 가로로 나열한다 */
+.image-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--page-border);
+  border-radius: 0.5rem;
+  background-color: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.image-tile:hover,
+.image-tile:focus-visible {
+  border-color: #c7d2fe;
+}
+
+.image-tile--selected {
+  border: 2px solid var(--bs-primary);
+}
+
+.image-tile__media {
+  position: relative;
+  background-color: #f1f5f9;
+}
+
+.image-tile__media img {
+  display: block;
+  width: 100%;
+  height: var(--image-strip-size, 200px);
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.image-tile__id {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+.image-tile__select {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  line-height: 1.2;
+}
+
+.image-tile__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.375rem 0.5rem;
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+}
+
+/* 삭제된 이미지: 흐리게 */
+.image-tile--deleted {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.image-tile--deleted:hover {
+  opacity: 0.8;
+}
+
+/* ImageStrip 좌우 넘기기 버튼 */
+.image-strip-wrap {
+  position: relative;
+}
+
+.image-strip__nav {
+  position: absolute;
+  top: calc(50% - 0.25rem);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--page-border);
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+  color: var(--page-text);
+  transform: translateY(-50%);
+  transition: background-color 0.15s ease;
+}
+
+.image-strip__nav:hover {
+  background-color: #fff;
+  color: var(--app-accent, #3b82f6);
+}
+
+.image-strip__nav--prev {
+  left: 0.25rem;
+}
+
+.image-strip__nav--next {
+  right: 0.25rem;
+}
+
+/* 가게 활동 카드 안의 단일 이미지: 카드 본문 폭에 맞춘 둥근 모서리 */
+.activity-card__image {
+  border-radius: 0.5rem;
 }

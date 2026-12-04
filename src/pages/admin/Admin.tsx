@@ -8,8 +8,8 @@ import EmptyState from '@/components/common/EmptyState';
 import PageHeader from '@/components/common/PageHeader';
 import SectionCard from '@/components/common/SectionCard';
 import DataTable from '@/components/common/DataTable';
+import RelativeTime from '@/components/common/RelativeTime';
 
-import {formatDateTimeNumeric as formatDate} from '@/utils/dateUtils';
 
 /** 페이지네이션에 한 번에 노출할 최대 페이지 번호 개수 */
 const PAGE_WINDOW = 5;
@@ -257,10 +257,10 @@ const Admin = () => {
               )}
             </td>
             <td className="text-center text-body-tertiary num">
-              {formatDate(admin.createdAt)}
+              <RelativeTime date={admin.createdAt}/>
             </td>
             <td className="text-center text-body-tertiary num">
-              {formatDate(admin.updatedAt)}
+              <RelativeTime date={admin.updatedAt}/>
             </td>
           </tr>
         ))}

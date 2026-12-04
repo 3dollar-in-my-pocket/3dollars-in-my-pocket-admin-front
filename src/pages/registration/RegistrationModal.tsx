@@ -7,6 +7,8 @@ import {toast} from "react-toastify";
 import DetailField from "@/components/common/DetailField";
 import {BossRegistration} from "@/types/registration";
 import {formatDateTimeKo as formatDateTime} from "@/utils/dateUtils";
+import RelativeTime from '@/components/common/RelativeTime';
+import {useImageViewer} from '@/hooks/useImageViewer';
 
 /** enum API(BossRegistrationRejectReason) 응답 항목 */
 interface RejectReasonOption {
@@ -21,6 +23,7 @@ interface RegistrationModalProps {
 }
 
 const RegistrationModal = ({show, onHide, registration}: RegistrationModalProps) => {
+  const openImageViewer = useImageViewer();
   const [rejectReasons, setRejectReasons] = useState<RejectReasonOption[]>([]);
   const [selectedRejectReason, setSelectedRejectReason] = useState("");
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -133,19 +136,18 @@ const RegistrationModal = ({show, onHide, registration}: RegistrationModalProps)
               </DetailField>
               <DetailField label="인증 사진" className="col-12" placeholder="사진 없음">
                 {store.certificationPhotoUrl ? (
-                  <a
-                    href={store.certificationPhotoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="d-block mt-1"
-                    title="새 창에서 원본 보기"
+                  <button
+                    type="button"
+                    className="d-block mt-1 p-0 border-0 bg-transparent zoomable-image"
+                    title="클릭하면 크게 보기"
+                    onClick={() => openImageViewer([store.certificationPhotoUrl])}
                   >
                     <img
                       src={store.certificationPhotoUrl}
                       alt="인증 사진"
                       className="registration-photo"
                     />
-                  </a>
+                  </button>
                 ) : null}
               </DetailField>
             </div>
@@ -159,7 +161,7 @@ const RegistrationModal = ({show, onHide, registration}: RegistrationModalProps)
             </h3>
             <div className="row g-3">
               <DetailField label="신청일" className="col-12 col-md-4">
-                {formatDateTime(createdAt)}
+                <RelativeTime date={createdAt}/>
               </DetailField>
               <DetailField label="OS" className="col-6 col-md-4">
                 {context?.osPlatform ? (

@@ -1,16 +1,17 @@
 import StoreStatusBadge from '@/components/common/badges/StoreStatusBadge';
-import StoreTypeBadge from '@/components/common/badges/StoreTypeBadge';
 import {useCallback, useState} from 'react';
 import {toast} from 'react-toastify';
-import {getActivitiesStatusBadgeClass, getActivitiesStatusDisplayName} from '@/utils/display/storeDisplay';
 
 import reviewApi from "@/api/reviewApi";
 import HistoryPanel from "@/components/common/HistoryPanel";
 import useCursorPagination from "@/hooks/useCursorPagination";
 import {Review, ReviewStatus} from "@/types/review";
-import {ActivitiesStatus, SimpleStore} from "@/types/store";
-import {formatDateTimeKo as formatDateTime} from "@/utils/dateUtils";
+import {SimpleStore} from "@/types/store";
 import useConfirm from "@/hooks/useConfirm";
+import ImageStrip from '@/components/common/ImageStrip';
+import StoreActivityCard from '@/components/store/StoreActivityCard';
+import RelativeTime from '@/components/common/RelativeTime';
+import StoreActivityIcon from '@/components/common/badges/StoreActivityIcon';
 
 interface UserReviewHistoryProps {
   userId: string;
@@ -54,18 +55,6 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
   const handleCloseModal = () => {
     setShowModal(false);
     setSelectedReview(null);
-  };
-
-  const getActivitiesStatusBadge = (activitiesStatus?: ActivitiesStatus) => {
-    if (!activitiesStatus) return null;
-    // getActivitiesStatusBadgeClass는 'bg-primary' 형태를 반환하므로 subtle 배지 클래스로 변환한다
-    const color = getActivitiesStatusBadgeClass(activitiesStatus).replace('bg-', '');
-    const statusText = getActivitiesStatusDisplayName(activitiesStatus);
-    return (
-      <span className={`badge bg-${color}-subtle text-${color}-emphasis`}>
-        {statusText}
-      </span>
-    );
   };
 
   const getReviewStatusBadge = (status?: ReviewStatus) => {
@@ -157,115 +146,54 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
         emptyDescription="아직 작성한 리뷰가 없습니다."
       >
         {reviews.map((review) => (
-          <div
+          <StoreActivityCard
             key={review.reviewId}
-            className="item-card item-card--clickable mb-3"
-            role="button"
-            tabIndex={0}
+            store={review.store ?? null}
+            onStoreClick={onStoreClick || undefined}
             onClick={() => handleReviewClick(review)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                handleReviewClick(review);
-              }
-            }}
+            deleted={review.status === 'DELETED'}
+            deletedLabel="삭제된 리뷰"
+            className="mb-3"
+            footer={(
+              <>
+                <span><i className="bi bi-chat-square-text me-1"/>작성한 리뷰</span>
+                {review.createdAt && <RelativeTime date={review.createdAt}/>}
+              </>
+            )}
           >
-            <div className="item-card__body">
-              <div className="d-flex align-items-start justify-content-between gap-2">
-                <div className="flex-grow-1 min-w-0">
-                  <div className="d-flex align-items-center flex-wrap gap-2">
-                    {review.store && onStoreClick ? (
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 text-decoration-none item-card__name clickable-author"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onStoreClick(review.store);
-                        }}
-                      >
-                        {review.store.name || '가게 이름 없음'}
-                        <i className="bi bi-box-arrow-up-right ms-1"/>
-                      </button>
-                    ) : (
-                      <h3 className="item-card__name">{review.store?.name || '가게 이름 없음'}</h3>
-                    )}
-                    {getReviewStatusBadge(review.status)}
-                    <StoreStatusBadge status={review.store?.status}/>
-                  </div>
-                  <p className="item-card__desc">
-                    <i className="bi bi-geo-alt me-1"/>
-                    {review.store?.address?.fullAddress || '주소 정보 없음'}
-                  </p>
-                </div>
-                <div className="d-flex flex-column align-items-end gap-2 flex-shrink-0">
-                  <StoreTypeBadge storeType={review.store?.storeType}/>
-                  <button
-                    className="btn btn-sm btn-outline-primary flex-shrink-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleReviewClick(review);
-                    }}
-                  >
-                    <i className="bi bi-eye me-1"/>
-                    상세보기
-                  </button>
-                </div>
-              </div>
-
-              <div className="d-flex align-items-center flex-wrap gap-2 mt-2">
-                <span className="rating-badge">
-                  {renderStars(review.rating)}
-                  {review.rating}점
+            <div className="d-flex align-items-center flex-wrap gap-2">
+              <span className="rating-badge">
+                {renderStars(review.rating)}
+                {review.rating}점
+              </span>
+              {review.status === 'FILTERED' && (
+                <span className="badge bg-warning-subtle text-warning-emphasis" title="블라인드 처리된 리뷰">
+                  <i className="bi bi-eye-slash-fill me-1"/>블라인드
                 </span>
-                {review.store?.categories?.slice(0, 2).map((category, idx) => (
-                  <span key={idx} className="badge bg-secondary-subtle text-secondary-emphasis">
-                    {category?.name || '카테고리'}
-                  </span>
-                ))}
-                {review.store?.categories && review.store.categories.length > 2 && (
-                  <span className="badge bg-secondary-subtle text-secondary-emphasis">
-                    +{review.store.categories.length - 2}
-                  </span>
-                )}
-              </div>
-
-              <div className="detail-value-strong detail-value-strong--text mt-2">
-                {review.contents || '리뷰 내용이 없습니다.'}
-              </div>
-
-              {review.images && review.images.length > 0 && (
-                <div className="row g-2 mt-2">
-                  {review.images.slice(0, 3).map((image, idx) => (
-                    <div key={idx} className="col-4 col-md-3">
-                      <div className="store-post__image position-relative" style={{aspectRatio: 1}}>
-                        <img
-                          src={image.imageUrl}
-                          alt={`리뷰 이미지 ${idx + 1}`}
-                          loading="lazy"
-                          onError={(e: any) => {
-                            e.target.style.display = 'none';
-                          }}
-                        />
-                        {idx === 2 && review.images.length > 3 && (
-                          <div
-                            className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-dark bg-opacity-75 text-white small">
-                            +{review.images.length - 3}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {review.createdAt && (
-                <p className="item-card__desc">
-                  <i className="bi bi-clock me-1"/>
-                  작성일: {formatDateTime(review.createdAt)}
-                </p>
               )}
             </div>
-          </div>
+
+            <div className="detail-value-strong detail-value-strong--text">
+              {review.contents || '리뷰 내용이 없습니다.'}
+            </div>
+
+            {review.images && review.images.length > 0 && (
+              <ImageStrip>
+                {review.images.map((image, idx) => (
+                  <div key={idx} className="review-thumb">
+                    <img
+                      src={image.imageUrl}
+                      alt={`리뷰 이미지 ${idx + 1}`}
+                      loading="lazy"
+                      onError={(e: any) => {
+                        e.target.style.visibility = 'hidden';
+                      }}
+                    />
+                  </div>
+                ))}
+              </ImageStrip>
+            )}
+          </StoreActivityCard>
         ))}
       </HistoryPanel>
 
@@ -316,7 +244,7 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                     <label className="form-label fw-bold">가게 상태</label>
                     <div className="d-flex gap-2 flex-wrap">
                       <StoreStatusBadge status={selectedReview.store?.status}/>
-                      {getActivitiesStatusBadge(selectedReview.store?.activitiesStatus)}
+                      <StoreActivityIcon activitiesStatus={selectedReview.store?.activitiesStatus}/>
                     </div>
                   </div>
                   <div className="col-12">
@@ -338,10 +266,10 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                   {selectedReview.images && selectedReview.images.length > 0 && (
                     <div className="col-12">
                       <label className="form-label fw-bold">리뷰 이미지 ({selectedReview.images.length}개)</label>
-                      <div className="row g-2">
+                      <ImageStrip>
                         {selectedReview.images.map((image, idx) => (
-                          <div key={idx} className="col-6 col-md-4">
-                            <div className="store-post__image" style={{aspectRatio: 1}}>
+                          <div key={idx}>
+                            <div className="store-post__image">
                               <img
                                 src={image.imageUrl}
                                 alt={`리뷰 이미지 ${idx + 1}`}
@@ -353,16 +281,16 @@ const UserReviewHistory = ({userId, isActive, onStoreClick}: UserReviewHistoryPr
                             </div>
                           </div>
                         ))}
-                      </div>
+                      </ImageStrip>
                     </div>
                   )}
                   <div className="col-md-6">
                     <label className="form-label fw-bold">등록일시</label>
-                    <p className="form-control-plaintext">{formatDateTime(selectedReview.createdAt)}</p>
+                    <p className="form-control-plaintext"><RelativeTime date={selectedReview.createdAt}/></p>
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">수정일시</label>
-                    <p className="form-control-plaintext">{formatDateTime(selectedReview.updatedAt)}</p>
+                    <p className="form-control-plaintext"><RelativeTime date={selectedReview.updatedAt}/></p>
                   </div>
                 </div>
               </div>

@@ -2,6 +2,7 @@ import {getSocialTypeBadgeClass, getSocialTypeDisplayName} from '@/utils/display
 import ItemCard from '@/components/common/ItemCard';
 import {UserRankingItem} from '@/types/userRanking';
 import {BulkSelectHandler} from '@/types/common';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface UserRankingCardProps {
   rankingItem: UserRankingItem;
@@ -63,7 +64,7 @@ const UserRankingCard = ({rankingItem, rank, onClick, isSelected = false, onTogg
 
         <p className="item-card__desc mt-auto pt-3 mb-0">
           <i className="bi bi-calendar3 me-1"/>
-          {new Date(user.createdAt).toLocaleDateString('ko-KR')} 가입
+          <RelativeTime date={user.createdAt}/> 가입
         </p>
       </ItemCard>
     </div>

@@ -7,12 +7,13 @@ import EmptyState from '@/components/common/EmptyState';
 import Loading from '@/components/common/Loading';
 import useCursorPagination from '@/hooks/useCursorPagination';
 import useInfiniteScroll from '@/hooks/useInfiniteScroll';
-import {formatDateTime} from '@/utils/dateUtils';
 import {AIModel, AIThinkingLevel, EnumOption, PromptFormRequest, PromptResponse, PromptStatus} from '@/types/prompt';
 import './PromptManagement.css';
 import {buildPromptPatch, getThinkingLevels, ignoresTemperature, validateThinking} from '@/utils/promptThinking';
 import PageHeader from '@/components/common/PageHeader';
 import useConfirm from '@/hooks/useConfirm';
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatRelativeTime} from '@/utils/dateUtils';
 
 const PAGE_SIZE = 10;
 const PROMPT_STATUS = {
@@ -441,11 +442,11 @@ const PromptCard = ({
       <div className="prompt-meta-row">
         <div className="prompt-meta-item">
           <span>생성</span>
-          <strong>{formatDateTime(prompt.createdAt)}</strong>
+          <strong><RelativeTime date={prompt.createdAt}/></strong>
         </div>
         <div className="prompt-meta-item">
           <span>수정</span>
-          <strong>{formatDateTime(prompt.updatedAt)}</strong>
+          <strong><RelativeTime date={prompt.updatedAt}/></strong>
         </div>
       </div>
     </article>
@@ -798,12 +799,12 @@ const PromptEditModal = ({
               <>
                 <div className="col-12 col-md-6">
                   <label className="form-label prompt-label">생성일자</label>
-                  <input className="form-control prompt-readonly-input" value={formatDateTime(selectedPrompt.createdAt)}
+                  <input className="form-control prompt-readonly-input" value={formatRelativeTime(selectedPrompt.createdAt)}
                          disabled/>
                 </div>
                 <div className="col-12 col-md-6">
                   <label className="form-label prompt-label">수정일자</label>
-                  <input className="form-control prompt-readonly-input" value={formatDateTime(selectedPrompt.updatedAt)}
+                  <input className="form-control prompt-readonly-input" value={formatRelativeTime(selectedPrompt.updatedAt)}
                          disabled/>
                 </div>
               </>

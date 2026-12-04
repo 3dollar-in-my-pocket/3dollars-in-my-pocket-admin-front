@@ -2,8 +2,8 @@ import {toast} from 'react-toastify';
 import DetailField from '@/components/common/DetailField';
 import EmptyState from '@/components/common/EmptyState';
 import {Device, OS_PLATFORM, OsPlatform} from '@/types/device';
-import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 import {getOsPlatformBadgeClass, getOsPlatformIcon} from '@/utils/display/deviceDisplay';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface UserDeviceTabProps {
   /** 유저에 등록된 디바이스 목록 */
@@ -82,10 +82,10 @@ const UserDeviceTab = ({devices, isLoading, onDeleteDevice}: UserDeviceTabProps)
 
                   <div className="row g-3">
                     <DetailField label="최초 등록일자" className="col-12 col-sm-6">
-                      {formatDateTime(device.createdAt)}
+                      <RelativeTime date={device.createdAt}/>
                     </DetailField>
                     <DetailField label="마지막 접근 일자" className="col-12 col-sm-6">
-                      {formatDateTime(device.updatedAt)}
+                      <RelativeTime date={device.updatedAt}/>
                     </DetailField>
                     <DetailField label="푸시 토큰" className="col-12" placeholder="토큰 없음">
                       {device.pushToken ? (

@@ -7,6 +7,7 @@ import {
 import ItemCard from '@/components/common/ItemCard';
 import {User} from '@/types/user';
 import {BulkSelectHandler} from '@/types/common';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface UserCardProps {
   user: User;
@@ -49,7 +50,7 @@ const UserCard = ({user, onClick, selected = false, onSelect, index}: UserCardPr
 
       <p className="item-card__desc mt-auto pt-3 mb-0">
         <i className="bi bi-calendar3 me-1"/>
-        {new Date(user.createdAt).toLocaleDateString('ko-KR')} 가입
+        <RelativeTime date={user.createdAt}/> 가입
       </p>
     </ItemCard>
   </div>

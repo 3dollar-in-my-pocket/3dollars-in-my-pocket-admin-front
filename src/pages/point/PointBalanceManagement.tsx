@@ -16,7 +16,7 @@ import {
   PointHistory,
   UserPointBalanceItem,
 } from '@/types/point';
-import {formatDateTime} from '@/utils/dateUtils';
+import {formatRelativeTime} from '@/utils/dateUtils';
 
 const PAGE_SIZE = 20;
 
@@ -223,7 +223,7 @@ const PointBalanceManagement = () => {
                     </div>
                   </td>
                   <td className="text-end fw-bold text-nowrap">{balance.toLocaleString()}P</td>
-                  <td className="small text-body-secondary text-nowrap">{formatDateTime(user.createdAt) || '-'}</td>
+                  <td className="small text-body-secondary text-nowrap">{formatRelativeTime(user.createdAt) || '-'}</td>
                 </tr>
               );
             })}

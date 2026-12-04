@@ -171,19 +171,21 @@ const StoreSnsPostLinks = ({storeId}: Props) => {
           </div>
         )}
       >
-        {items.map(post => {
-          const {platform} = getSnsPostLink(post);
-          const label = platform ? SNS_PLATFORM_LABELS[platform] : 'SNS';
-          return (
-            <SnsPostItem key={post.postId} post={post} actions={(
-              <Button variant="outline-danger" size="sm"
-                disabled={!canWrite || busy} aria-label={`${label} 포스트 ${post.postId} 삭제`}
-                onClick={() => handleDelete(post.postId)}>
-                {deletingId === post.postId ? '삭제 중...' : '삭제'}
-              </Button>
-            )}/>
-          );
-        })}
+        <div className="d-flex flex-column gap-3">
+          {items.map(post => {
+            const {platform} = getSnsPostLink(post);
+            const label = platform ? SNS_PLATFORM_LABELS[platform] : 'SNS';
+            return (
+              <SnsPostItem key={post.postId} post={post} actions={(
+                <Button variant="outline-danger" size="sm"
+                  disabled={!canWrite || busy} aria-label={`${label} 포스트 ${post.postId} 삭제`}
+                  onClick={() => handleDelete(post.postId)}>
+                  {deletingId === post.postId ? '삭제 중...' : '삭제'}
+                </Button>
+              )}/>
+            );
+          })}
+        </div>
       </HistoryPanel>
     </div>
   );

@@ -47,7 +47,8 @@ describe('가게 SNS 탭', () => {
     expect(screen.getByRole('button', {name: 'Threads 포스트 9007199254740993 삭제'})).toBeDisabled();
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.getByRole('link')).toHaveAttribute('href', url);
-    expect(screen.getAllByText('2026-10-12 14:30:15')).toHaveLength(2);
+    // 등록 시각은 상대 시간으로 표시되고, 정확한 일시는 툴팁(title)으로 제공된다
+    expect(screen.getAllByTitle('2026-10-12 14:30')).toHaveLength(2);
     expect(await screen.findByTitle('Threads 포스트 미리보기')).toHaveAttribute('src', `${url}/embed/`);
     expect(screen.queryByRole('button', {name: /미리보기/})).not.toBeInTheDocument();
     expect(screen.getAllByTitle('Threads 포스트 미리보기')).toHaveLength(1);

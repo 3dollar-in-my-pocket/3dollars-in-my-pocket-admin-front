@@ -7,6 +7,7 @@ import DetailField from "@/components/common/DetailField";
 import {Policy} from "@/types/policy";
 import PolicyValueInput from '@/components/policy/PolicyValueInput';
 import {isValidPolicyValue, POLICY_VALUE_TYPE_LABEL} from '@/utils/policyValueUtils';
+import RelativeTime from '@/components/common/RelativeTime';
 
 /** enum API(PolicyCategoryType / PolicySubCategoryType / PolicyType) 응답 항목 */
 interface PolicyEnumOption {
@@ -168,10 +169,10 @@ const PolicyModal = ({show, onHide, policy, categories, subCategories, policies,
 
             <div className="row g-3">
               <DetailField label="등록일" className="col-6">
-                {formatDateTime(policy.createdAt)}
+                <RelativeTime date={policy.createdAt}/>
               </DetailField>
               <DetailField label="수정일" className="col-6">
-                {formatDateTime(policy.updatedAt)}
+                <RelativeTime date={policy.updatedAt}/>
               </DetailField>
             </div>
           </div>

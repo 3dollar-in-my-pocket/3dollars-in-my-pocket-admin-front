@@ -1,12 +1,10 @@
-import {getStoreStatusBadgeClass, getStoreStatusDisplayName} from '@/utils/display/storeDisplay';
-import {StoreStatus} from '@/types/store';
+import {getStoreStatusDisplayName} from '@/utils/display/storeDisplay';
+import {STORE_STATUS, StoreStatus} from '@/types/store';
 import {BadgeSize} from './StoreTypeBadge';
 
 interface StoreStatusBadgeProps {
   status?: StoreStatus | string | null;
   size?: BadgeSize;
-  /** 아이콘 표시 (상세 화면용) */
-  withIcon?: boolean;
   className?: string;
 }
 
@@ -17,24 +15,22 @@ const SIZE_CLASS: Record<BadgeSize, string> = {
 };
 
 /**
- * 가게 상태(활성/삭제) 배지
+ * 가게 상태 배지. 비활성(삭제·자동 삭제) 가게만 X 아이콘 배지로 표시합니다.
  */
 const StoreStatusBadge = ({
                             status,
                             size = 'sm',
-                            withIcon = false,
                             className = ''
                           }: StoreStatusBadgeProps) => {
-  if (!status) return null;
-
-  const value = status as StoreStatus;
+  // 활성 가게는 라벨 없이 두고, 비활성(삭제·자동 삭제) 가게만 X 아이콘 배지로 표시합니다.
+  if (!status || status === STORE_STATUS.ACTIVE) return null;
 
   return (
     <span
-      className={`badge ${getStoreStatusBadgeClass(value)} bg-opacity-10 text-dark border rounded-pill ${SIZE_CLASS[size]}${className ? ' ' + className : ''}`}
+      className={`badge bg-danger-subtle text-danger-emphasis border border-danger-subtle rounded-pill ${SIZE_CLASS[size]}${className ? ' ' + className : ''}`}
     >
-      {withIcon && <i className="bi bi-shop me-1"></i>}
-      {getStoreStatusDisplayName(value)}
+      <i className="bi bi-x-circle-fill me-1"/>
+      {getStoreStatusDisplayName(status as StoreStatus)}
     </span>
   );
 };

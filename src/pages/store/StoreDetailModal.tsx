@@ -263,7 +263,7 @@ const StoreDetailModal = ({show, onHide, store, onAuthorClick, onStoreDeleted}: 
             <StoreTypeBadge storeType={storeType} size="sm" bordered className="ms-auto"/>
           </div>
           <div className="detail-modal__meta">
-            <StoreStatusBadge status={storeDetail?.status || store.status} withIcon/>
+            <StoreStatusBadge status={storeDetail?.status || store.status}/>
             <OpenStatusBadge openStatus={storeDetail?.openStatus}/>
             <StoreLabelBadges labels={storeDetail?.labels || store.labels}/>
           </div>

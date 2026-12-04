@@ -6,6 +6,7 @@ import {
   formatDateTimeKoNoSec,
   formatDateTimeNumeric,
   formatDateTimeShortKo,
+  formatRelativeTime,
   formatTime
 } from './dateUtils';
 
@@ -131,6 +132,50 @@ describe('한국 로케일 포맷 함수', () => {
 
       expect(formatted).toContain('2026');
       expect(formatted).toContain('30');
+    });
+  });
+
+  describe('formatRelativeTime', () => {
+    const now = new Date(2026, 5, 15, 12, 0, 0);
+    const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+    const MIN = 60 * 1000;
+    const HOUR = 60 * MIN;
+    const DAY = 24 * HOUR;
+
+    it('값이 없거나 잘못된 날짜면 -를 반환한다', () => {
+      expect(formatRelativeTime(null, now)).toBe('-');
+      expect(formatRelativeTime(undefined, now)).toBe('-');
+      expect(formatRelativeTime('', now)).toBe('-');
+      expect(formatRelativeTime('invalid', now)).toBe('-');
+    });
+
+    it('1분 미만은 방금 전으로 표시한다', () => {
+      expect(formatRelativeTime(ago(30 * 1000), now)).toBe('방금 전');
+      expect(formatRelativeTime(ago(-30 * 1000), now)).toBe('방금 전');
+    });
+
+    it('1시간 미만은 N분 전으로 표시한다', () => {
+      expect(formatRelativeTime(ago(MIN), now)).toBe('1분 전');
+      expect(formatRelativeTime(ago(59 * MIN + 59 * 1000), now)).toBe('59분 전');
+    });
+
+    it('1일 미만은 N시간 전으로 표시한다', () => {
+      expect(formatRelativeTime(ago(HOUR), now)).toBe('1시간 전');
+      expect(formatRelativeTime(ago(23 * HOUR + 59 * MIN), now)).toBe('23시간 전');
+    });
+
+    it('30일 미만은 N일 전으로 표시한다', () => {
+      expect(formatRelativeTime(ago(DAY), now)).toBe('1일 전');
+      expect(formatRelativeTime(ago(29 * DAY + 23 * HOUR), now)).toBe('29일 전');
+    });
+
+    it('30일 이상은 일자로 표시한다', () => {
+      expect(formatRelativeTime(localISO(2026, 5, 16, 12, 0), now)).toBe('2026-05-16');
+      expect(formatRelativeTime(localISO(2025, 1, 2, 3, 4), now)).toBe('2025-01-02');
+    });
+
+    it('미래 시각은 일시로 표시한다', () => {
+      expect(formatRelativeTime(localISO(2026, 6, 20, 9, 5), now)).toBe('2026-06-20 09:05');
     });
   });
 });

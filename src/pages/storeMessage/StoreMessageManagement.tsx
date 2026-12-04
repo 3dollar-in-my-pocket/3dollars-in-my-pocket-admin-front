@@ -3,7 +3,6 @@ import {useCallback, useState} from 'react';
 import {Modal} from 'react-bootstrap';
 import storeMessageApi from '@/api/storeMessageApi';
 import {StoreMessage} from '@/types/storeMessage';
-
 import StoreDetailModal from '@/pages/store/StoreDetailModal';
 import useInfiniteScroll from '@/hooks/useInfiniteScroll';
 import useCursorPagination from '@/hooks/useCursorPagination';
@@ -12,11 +11,9 @@ import ErrorState from '@/components/common/ErrorState';
 import PageHeader from '@/components/common/PageHeader';
 import SectionCard from '@/components/common/SectionCard';
 import DetailField from '@/components/common/DetailField';
+import RelativeTime from '@/components/common/RelativeTime';
+import StoreActivityCard from '@/components/store/StoreActivityCard';
 
-import {formatDateTimeShortKo as formatDateTime} from '@/utils/dateUtils';
-
-/** 카드에 한 번에 노출하는 카테고리 개수 */
-const VISIBLE_CATEGORIES = 2;
 
 const StoreMessageManagement = () => {
   const [selectedMessage, setSelectedMessage] = useState<StoreMessage | null>(null);
@@ -85,68 +82,30 @@ const StoreMessageManagement = () => {
             <div className="row g-3">
               {messages.map((message) => (
                 <div key={message.messageId} className="col-12 col-lg-6">
-                  <div
-                    className="item-card item-card--clickable store-message-card h-100"
+                  <StoreActivityCard
+                    store={message.store ?? null}
+                    onStoreClick={handleStoreClick}
                     onClick={() => setSelectedMessage(message)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedMessage(message);
-                      }
-                    }}
-                    >
-                      <div className="item-card__body">
-                        <div className="store-message-card__notification">
-                          <div className="store-message-card__app-row">
-                            <img src="/favicon.png" alt="" className="store-message-card__app-icon"/>
-                            <span>가슴속 3천원</span>
-                            <span className="store-message-card__time">{formatDateTime(message.createdAt)}</span>
-                          </div>
-                          <div className="store-message-card__header d-flex align-items-start justify-content-between gap-2">
-                            <div className="min-w-0">
-                              <button
-                                type="button"
-                                className="btn btn-link p-0 text-start item-card__name text-decoration-none"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleStoreClick(message.store);
-                                }}
-                              >
-                                <i className="bi bi-shop me-1"/>
-                                {message.store?.name || '가게 이름 없음'}
-                                <i className="bi bi-box-arrow-up-right ms-1 small"/>
-                              </button>
-                              {message.store?.address?.fullAddress && (
-                                <p className="item-card__desc mb-0">
-                                  <i className="bi bi-geo-alt me-1"/>
-                                  {message.store.address.fullAddress}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="form-chips">
-                            {message.store?.storeType && <StoreTypeBadge storeType={message.store.storeType}/>}
-                            {message.store?.categories?.slice(0, VISIBLE_CATEGORIES).map((category: any, idx: number) => (
-                              <span key={idx} className="form-chip">{category.name}</span>
-                            ))}
-                            {message.store?.categories?.length > VISIBLE_CATEGORIES && (
-                              <span className="form-chip">
-                                +{message.store.categories.length - VISIBLE_CATEGORIES}
-                              </span>
-                            )}
-                          </div>
-
-                          {message.body && (
-                            <div className="store-message-card__body text-clamp-3">
-                              {message.body}
-                            </div>
-                          )}
-                        </div>
+                    className="store-message-card"
+                    footer={(
+                      <>
+                        <span><i className="bi bi-send me-1"/>가게 메시지</span>
+                        <RelativeTime date={message.createdAt}/>
+                      </>
+                    )}
+                  >
+                    <div className="store-message-card__notification">
+                      <div className="store-message-card__app-row">
+                        <img src="/favicon.png" alt="" className="store-message-card__app-icon"/>
+                        <span>가슴속 3천원</span>
                       </div>
+                      {message.body ? (
+                        <div className="store-message-card__body text-clamp-3">{message.body}</div>
+                      ) : (
+                        <div className="store-message-card__body text-muted">내용 없음</div>
+                      )}
                     </div>
+                  </StoreActivityCard>
                 </div>
               ))}
             </div>
@@ -247,10 +206,10 @@ const StoreMessageManagement = () => {
               </h3>
               <div className="row g-3">
                 <DetailField label="등록일" className="col-12 col-md-6">
-                  {formatDateTime(selectedMessage.createdAt)}
+                  <RelativeTime date={selectedMessage.createdAt}/>
                 </DetailField>
                 <DetailField label="수정일" className="col-12 col-md-6">
-                  {formatDateTime(selectedMessage.updatedAt)}
+                  <RelativeTime date={selectedMessage.updatedAt}/>
                 </DetailField>
               </div>
             </div>

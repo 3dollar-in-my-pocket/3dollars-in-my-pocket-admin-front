@@ -6,16 +6,15 @@ import StoreStatusBadge from '@/components/common/badges/StoreStatusBadge';
 import DetailField from '@/components/common/DetailField';
 import EmptyState from '@/components/common/EmptyState';
 import {WRITER_TYPE} from '@/types/common';
-import {ActivitiesStatus, StoreDetail, StoreFoodCategory} from '@/types/store';
+import {StoreDetail, StoreFoodCategory} from '@/types/store';
 import {Writer} from '@/types/domain';
-import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 import {
-  getActivitiesStatusBadgeClass,
-  getActivitiesStatusDisplayName,
   getCategoryIcon
 } from '@/utils/display/storeDisplay';
 import {getWriterTypeBadgeClass} from '@/utils/display/writerDisplay';
 import {formatCount, formatRating} from '@/utils/formatUtils';
+import RelativeTime from '@/components/common/RelativeTime';
+import StoreActivityIcon from '@/components/common/badges/StoreActivityIcon';
 
 interface StoreBasicInfoTabProps {
   /** 목록에서 넘어온 요약 정보 (상세 로딩 전 폴백) */
@@ -44,15 +43,6 @@ const StoreBasicInfoTab = ({
                              onReportClick,
                              onAuthorClick
                            }: StoreBasicInfoTabProps) => {
-  const getActivitiesBadge = (activitiesStatus: ActivitiesStatus) => {
-    return (
-      <span className={`badge ${getActivitiesStatusBadgeClass(activitiesStatus)} bg-opacity-10 text-dark border`}>
-        <i className="bi bi-activity me-1"/>
-        {getActivitiesStatusDisplayName(activitiesStatus)}
-      </span>
-    );
-  };
-
   /** 가게 제보자 (USER 타입만 노출, 콜백이 있으면 클릭 가능) */
   const getOwnerBadge = (owner?: Writer) => {
     // USER 타입이 아니거나 정보가 없으면 UI를 표시하지 않음
@@ -243,10 +233,12 @@ const StoreBasicInfoTab = ({
           <i className="bi bi-shop"/>
           가게 개요
         </h3>
-        <h4 className="item-card__name fs-6 mb-2">{storeDetail?.name || store.name}</h4>
+        <h4 className="item-card__name fs-6 mb-2">
+          {storeDetail?.name || store.name}
+          <StoreActivityIcon activitiesStatus={storeDetail?.activitiesStatus || store.activitiesStatus}/>
+        </h4>
         <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-          <StoreStatusBadge status={storeDetail?.status || store.status} size="lg" withIcon/>
-          {getActivitiesBadge(storeDetail?.activitiesStatus || store.activitiesStatus)}
+          <StoreStatusBadge status={storeDetail?.status || store.status} size="lg"/>
           <SalesTypeBadge salesType={storeDetail?.salesType} size="lg" withIcon/>
           <OpenStatusBadge openStatus={storeDetail?.openStatus}/>
         </div>
@@ -327,10 +319,10 @@ const StoreBasicInfoTab = ({
             {(storeDetail?.address || store.address)?.fullAddress || '주소 정보 없음'}
           </DetailField>
           <DetailField label="생성일" className="col-12 col-md-6">
-            {formatDateTime(storeDetail?.createdAt || store.createdAt)}
+            <RelativeTime date={storeDetail?.createdAt || store.createdAt}/>
           </DetailField>
           <DetailField label="마지막 수정일" className="col-12 col-md-6">
-            {formatDateTime(storeDetail?.updatedAt || store.updatedAt)}
+            <RelativeTime date={storeDetail?.updatedAt || store.updatedAt}/>
           </DetailField>
           <DetailField label="영업 요일" className="col-12">
             {formatAppearanceDays(storeDetail?.appearanceDays || store.appearanceDays)}

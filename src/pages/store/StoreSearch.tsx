@@ -9,7 +9,15 @@ import StoreTransferModal, {TransferSourceStore} from './StoreTransferModal';
 import {usePermission} from '@/hooks/usePermission';
 import {AdminRole} from '@/types/admin';
 import UserDetailModal from '@/pages/user/UserDetailModal';
-import {SimpleStore, STORE_SEARCH_TYPES, STORE_TYPE, StoreType} from '@/types/store';
+import {
+  SimpleStore,
+  STORE_RANKING_TYPES,
+  STORE_SEARCH_TYPES,
+  STORE_TYPE,
+  StoreOverview,
+  StoreRankingType,
+  StoreType
+} from '@/types/store';
 import useSearch from '@/hooks/useSearch';
 import {storeSearchAdapter} from '@/adapters/storeSearchAdapter';
 import SearchResults from '@/components/common/SearchResults';
@@ -21,7 +29,7 @@ import useBulkSelection from '@/hooks/useBulkSelection';
 import enumApi from '@/api/enumApi';
 
 /** 삭제 처리 후 목록에서 표시하기 위해 클라이언트가 isDeleted를 덧붙입니다. */
-type SearchedStore = SimpleStore & { isDeleted?: boolean };
+type SearchedStore = (StoreOverview | SimpleStore) & { isDeleted?: boolean };
 
 const SEARCH_TYPE_OPTIONS = [
   {value: STORE_SEARCH_TYPES.KEYWORD, label: '가게 이름', icon: 'bi-search'},
@@ -30,6 +38,18 @@ const SEARCH_TYPE_OPTIONS = [
 
 /** 라벨/마커 일괄 처리 API가 한 번에 받을 수 있는 최대 가게 수 */
 const MAX_BULK_SELECTION = 50;
+
+/** 최신 등록순(RECENT) 또는 전국 랭킹 타입 */
+type SortType = 'RECENT' | StoreRankingType;
+
+const SORT_OPTIONS: { value: SortType; label: string; icon: string }[] = [
+  {value: 'RECENT', label: '최신 등록순', icon: 'bi-clock-history'},
+  {value: STORE_RANKING_TYPES.POPULAR_30D, label: '종합 인기 (30일)', icon: 'bi-trophy'},
+  {value: STORE_RANKING_TYPES.MOST_VIEWED_30D, label: '많이 본 (30일)', icon: 'bi-eye'},
+  {value: STORE_RANKING_TYPES.MOST_VISITED_30D, label: '많이 방문한 (30일)', icon: 'bi-geo-alt'},
+  {value: STORE_RANKING_TYPES.MOST_FAVORITED, label: '구독 많은', icon: 'bi-bookmark-heart'},
+  {value: STORE_RANKING_TYPES.MOST_REVIEWED, label: '리뷰 많은', icon: 'bi-chat-square-text'}
+];
 
 const STORE_TYPE_OPTIONS = [
   {value: STORE_TYPE.USER_STORE, label: '일반 가게', icon: 'bi-people-fill'},
@@ -40,6 +60,7 @@ const StoreSearch = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [isComposing, setIsComposing] = useState(false);
   const [selectedStoreTypes, setSelectedStoreTypes] = useState([]);
+  const [sortType, setSortType] = useState<SortType>('RECENT');
   const [showLabels, setShowLabels] = useState(false);
   const [showMarker, setShowMarker] = useState(false);
   const [labels, setLabels] = useState<string[]>([]);
@@ -73,7 +94,8 @@ const StoreSearch = () => {
     validateSearch: storeSearchAdapter.validateSearch,
     searchFunction: (params) => storeSearchAdapter.searchFunction({
       ...params,
-      targetStores: selectedStoreTypes.length > 0 ? selectedStoreTypes : null
+      targetStores: selectedStoreTypes.length > 0 ? selectedStoreTypes : null,
+      rankingType: sortType === 'RECENT' ? null : sortType
     }),
     errorMessage: storeSearchAdapter.errorMessage
   });
@@ -85,12 +107,15 @@ const StoreSearch = () => {
     // 삭제된 가게는 일괄 처리 대상이 아닙니다.
     isSelectable: store => !store.isDeleted,
     // 검색 조건이 바뀌면 화면에서 사라진 가게가 선택된 채 남지 않도록 초기화합니다.
-    resetDeps: [searchType, searchQuery, selectedStoreTypes]
+    resetDeps: [searchType, searchQuery, selectedStoreTypes, sortType]
   });
   const selectedIds = selection.selectedList;
   const selectedStores = storeList.filter(store => selection.isSelected(store.storeId));
   // 이관 API는 사장님 가게를 제거할 가게로 지원하지 않습니다.
   const hasBossStoreSelected = selectedStores.some(store => store.storeType === STORE_TYPE.BOSS_STORE);
+
+  // 랭킹 API는 검색어·가게 종류 조건을 받지 않으므로 랭킹 정렬 중에는 해당 입력을 막습니다.
+  const isRankingSort = searchType === STORE_SEARCH_TYPES.KEYWORD && sortType !== 'RECENT';
 
   // 기본 검색 조건은 가게 이름입니다.
   useEffect(() => {
@@ -128,17 +153,24 @@ const StoreSearch = () => {
     handleSearch(true);
   }, [searchType, handleSearch]);
 
-  // 가게 타입 필터가 변경되면 검색 재실행
+  // 가게 타입 필터나 정렬 조건이 변경되면 검색 재실행
   // 마운트 시에는 위의 searchType effect가 이미 첫 검색을 수행하므로 건너뜁니다.
-  const isInitialStoreTypeRender = useRef(true);
+  const isInitialFilterRender = useRef(true);
   useEffect(() => {
-    if (isInitialStoreTypeRender.current) {
-      isInitialStoreTypeRender.current = false;
+    if (isInitialFilterRender.current) {
+      isInitialFilterRender.current = false;
       return;
     }
     if (!searchType) return;
     handleSearch(true);
-  }, [selectedStoreTypes]);
+  }, [selectedStoreTypes, sortType]);
+
+  const handleSortChange = (nextSortType: SortType) => {
+    if (nextSortType === sortType) return;
+    // 랭킹 정렬은 검색어를 쓰지 않으므로 남아 있는 검색어를 비워 화면과 조회 조건을 맞춥니다.
+    if (nextSortType !== 'RECENT') setSearchQuery('');
+    setSortType(nextSortType);
+  };
 
 
   const renderStoreCard = (store: SearchedStore, index: number) => (
@@ -148,6 +180,7 @@ const StoreSearch = () => {
       onClick={handleStoreClick}
       isDeleted={store.isDeleted}
       index={index}
+      rank={isRankingSort ? index + 1 : undefined}
       selected={selection.isSelected(store.storeId)}
       onSelect={selection.toggle}
     />
@@ -215,7 +248,7 @@ const StoreSearch = () => {
 
   return (
     <div>
-      <PageHeader description="가게 이름·ID로 검색하거나 최신 등록순으로 조회합니다."/>
+      <PageHeader description="가게 이름·ID로 검색하거나 최신 등록순·전국 랭킹순으로 조회합니다."/>
 
       <FilterCard>
         <div className="row g-3">
@@ -239,16 +272,31 @@ const StoreSearch = () => {
             </div>
           </div>
 
-          <div className="col-12">
-            <span className="form-label d-block">정렬 조건</span>
-            <div className="filter-chips">
-              <span className="filter-chip filter-chip--active" aria-label="최신 등록순 정렬">
-                <i className="bi bi-clock-history me-1"/>
-                최신 등록순
-              </span>
+          {searchType === STORE_SEARCH_TYPES.KEYWORD && (
+            <div className="col-12">
+              <span className="form-label d-block">정렬 조건</span>
+              <div className="filter-chips">
+                {SORT_OPTIONS.map(option => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`filter-chip ${sortType === option.value ? 'filter-chip--active' : ''}`}
+                    aria-pressed={sortType === option.value}
+                    disabled={isSearching}
+                    onClick={() => handleSortChange(option.value)}
+                  >
+                    <i className={`bi ${option.icon} me-1`}/>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {isRankingSort && (
+                <p className="form-field__hint mb-0">
+                  전국 랭킹순은 검색어·가게 종류 조건 없이 조회합니다. 오늘 랭킹이 아직 생성되지 않았으면 결과가 비어 있을 수 있습니다.
+                </p>
+              )}
             </div>
-            <p className="form-field__hint mb-0">현재 API에서 제공하는 최신 등록순으로 조회합니다.</p>
-          </div>
+          )}
 
           <div className="col-12 col-md">
             <label className="form-label" htmlFor="store-search-query">
@@ -261,9 +309,12 @@ const StoreSearch = () => {
               placeholder={
                 searchType === STORE_SEARCH_TYPES.STORE_ID
                   ? '가게 ID를 쉼표로 구분해 입력하세요 (최대 5개)'
-                  : '가게 이름을 입력하세요 (비워두면 전체 조회)'
+                  : isRankingSort
+                    ? '랭킹순 조회에서는 검색어를 사용하지 않습니다'
+                    : '가게 이름을 입력하세요 (비워두면 전체 조회)'
               }
               value={searchQuery}
+              disabled={isRankingSort}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !isComposing) {
@@ -282,7 +333,7 @@ const StoreSearch = () => {
             <button
               className="btn btn-primary w-100"
               onClick={handleSearchSubmit}
-              disabled={isSearching}
+              disabled={isSearching || isRankingSort}
             >
               {isSearching ? (
                 <>
@@ -304,6 +355,7 @@ const StoreSearch = () => {
                 <button
                   type="button"
                   className={`filter-chip ${selectedStoreTypes.length === 0 ? 'filter-chip--active' : ''}`}
+                  disabled={isRankingSort}
                   onClick={() => setSelectedStoreTypes([])}
                 >
                   전체
@@ -313,6 +365,7 @@ const StoreSearch = () => {
                     key={option.value}
                     type="button"
                     className={`filter-chip ${selectedStoreTypes.includes(option.value) ? 'filter-chip--active' : ''}`}
+                    disabled={isRankingSort}
                     onClick={() => handleStoreTypeToggle(option.value)}
                   >
                     <i className={`bi ${option.icon} me-1`}/>

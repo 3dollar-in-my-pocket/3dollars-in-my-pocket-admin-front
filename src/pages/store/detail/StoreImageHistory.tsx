@@ -11,6 +11,9 @@ import {StoreImage} from "@/types/storeImage";
 import {ActivityAuthor} from "@/types/domain";
 import {formatDateTimeShortKo as formatDateTime} from "@/utils/dateUtils";
 import useConfirm from "@/hooks/useConfirm";
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatRelativeTime} from '@/utils/dateUtils';
+import {useImageViewer} from '@/hooks/useImageViewer';
 
 interface StoreImageHistoryProps {
   storeId: string;
@@ -35,6 +38,7 @@ const getImageStatusBadge = (status?: string) => {
 const FALLBACK_IMAGE = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjRjVGNUY1Ii8+CjxwYXRoIGQ9Ik0yMCAzMkMxNi42ODYzIDMyIDEzLjUwNTQgMzAuNjgzOSAxMS4yNzI3IDI4LjQ1MTNDOS4wNDAwNyAyNi4yMTg2IDcuNzI0IDIzLjAzNzYgNy43MjQgMTkuNzIzOUM3LjcyNCAxNi40MTAzIDkuMDQwMDcgMTMuMjI5MyAxMS4yNzI3IDEwLjk5NjdDMTMuNTA1NCA4Ljc2NDA0IDE2LjY4NjMgNy40NDggMjAgNy40NDhDMjMuMzEzNyA7LjQ0OCAyNi40OTQ2IDguNzY0MDQgMjguNzI3MyAxMC45OTY3QzMwLjk1OTkgMTMuMjI5MyAzMi4yNzYgMTYuNDEwMyAzMi4yNzYgMTkuNzIzOUMzMi4yNzYgMjMuMDM3NiAzMC45NTk5IDI2LjIxODYgMjguNzI3MyAyOC40NTEzQzI2LjQ5NDYgMzAuNjgzOSAyMy4zMTM3IDMyIDIwIDMyWk0yMCA5LjI0NzlDMTcuMTY1NSA5LjI0NzkgMTQuNDI3MyAxMC4zNzY0IDEyLjM2ODkgMTIuNDM0OEMxMC4zMTA1IDE0LjQ5MzIgOS4xODE5OSAxNy4yMzE0IDkuMTgxOTkgMjAuMDc1OUM5LjE4MTk5IDIyLjkyMDQgMTAuMzEwNSAyNS42NTg2IDEyLjM2ODkgMjcuNzE3QzE0LjQyNzMgMjkuNzc1MyAxNy4xNjU1IDMwLjkwMzkgMjAgMzAuOTAzOUMyMi44MzQ1IDMwLjkwMzkgMjUuNTcyNyAyOS43NzUzIDI3LjYzMTEgMjcuNzE3QzI5LjY4OTUgMjUuNjU4NiAzMC44MTggMjIuOTIwNCAzMC44MTggMjAuMDc1OUMzMC44MTggMTcuMjMxNCAyOS42ODk1IDE0LjQ5MzIgMjcuNjMxMSAxMi40MzQ4QzI1LjU3MjcgMTAuMzc2NCAyMi44MzQ1IDkuMjQ3OSAyMCA5LjI0NzlaIiBmaWxsPSIjOTk5OTk5Ii8+CjxwYXRoIGQ9Ik0yMCAyNi4yNzZDMjEuOTMzIDI2LjI3NiAyMy40NzYgMjQuNzMzIDIzLjQ3NiAyMi44QzIzLjQ3NiAyMC44NjcgMjEuOTMzIDE5LjMyNCAyMCAxOS4zMjRDMTguMDY3IDE5LjMyNCAxNi41MjQgMjAuODY3IDE2LjUyNCAyMi44QzE2LjUyNCAyNC43MzMgMTguMDY3IDI2LjI3NiAyMCAyNi4yNzZaIiBmaWxsPSIjOTk5OTk5Ii8+Cjwvc3ZnPgo=';
 
 const StoreImageHistory = ({storeId, isActive, onAuthorClick}: StoreImageHistoryProps) => {
+  const openImageViewer = useImageViewer();
   const [selectedImage, setSelectedImage] = useState<StoreImage | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -77,7 +81,7 @@ const StoreImageHistory = ({storeId, isActive, onAuthorClick}: StoreImageHistory
       message: '정말로 이 이미지를 삭제하시겠습니까?',
       details: [
         {label: '등록자', value: selectedImage.writer?.name || '익명 사용자'},
-        {label: '등록일', value: formatDateTime(selectedImage.createdAt)}
+        {label: '등록일', value: formatRelativeTime(selectedImage.createdAt)}
       ],
       confirmLabel: '삭제',
       variant: 'danger',
@@ -194,7 +198,7 @@ const StoreImageHistory = ({storeId, isActive, onAuthorClick}: StoreImageHistory
                     <div className="d-flex justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
                       <span className="item-card__desc mt-0">
                         <i className="bi bi-clock me-1"/>
-                        {formatDateTime(image.createdAt)}
+                        <RelativeTime date={image.createdAt}/>
                       </span>
                       <button
                         className="btn btn-outline-secondary btn-sm"
@@ -242,6 +246,9 @@ const StoreImageHistory = ({storeId, isActive, onAuthorClick}: StoreImageHistory
               <img
                 src={selectedImage.url}
                 alt="가게 이미지"
+                className="zoomable-image"
+                title="클릭하면 크게 보기"
+                onClick={() => openImageViewer([selectedImage.url])}
                 onError={(e: any) => {
                   e.target.src = FALLBACK_IMAGE;
                 }}
@@ -263,7 +270,7 @@ const StoreImageHistory = ({storeId, isActive, onAuthorClick}: StoreImageHistory
                   </span>
                 </DetailField>
                 <DetailField label="등록일" className="col-12 col-md-6">
-                  {formatDateTime(selectedImage.createdAt)}
+                  <RelativeTime date={selectedImage.createdAt}/>
                 </DetailField>
                 {selectedImage.store?.storeType && (
                   <DetailField label="가게" className="col-12">

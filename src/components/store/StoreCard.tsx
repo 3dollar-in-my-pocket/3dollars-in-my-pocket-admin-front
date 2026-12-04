@@ -1,54 +1,75 @@
 import {formatRating} from '@/utils/formatUtils';
 import {
-  getActivitiesStatusBadgeClass,
-  getActivitiesStatusDisplayName,
   getCategoryIcon,
   getLabelBadgeClass,
   getLabelDisplayName,
-  getLabelIcon,
-  getStoreStatusBadgeClass,
-  getStoreStatusDisplayName,
-  getStoreTypeBadgeClass,
-  getStoreTypeDisplayName,
-  getStoreTypeIcon
+  getLabelIcon
 } from '@/utils/display/storeDisplay';
 import ItemCard from '@/components/common/ItemCard';
-import {SimpleStore} from '@/types/store';
+import {SimpleStore, STORE_STATUS, StoreMetadata, StoreOverview} from '@/types/store';
 import {BulkSelectHandler} from '@/types/common';
+import ImageStrip from '@/components/common/ImageStrip';
+import RelativeTime from '@/components/common/RelativeTime';
+import {getStoreAppLink} from '@/constants/appLink';
+import StoreActivityIcon from '@/components/common/badges/StoreActivityIcon';
+import StoreStatusBadge from '@/components/common/badges/StoreStatusBadge';
+import StoreTypeBadge from '@/components/common/badges/StoreTypeBadge';
 
-interface StoreCardProps {
-  store: SimpleStore;
-  onClick: (store: SimpleStore) => void;
+/** 목록·검색·랭킹 응답은 개요 필드를 함께 주고, 그 외(동네 인기 가게, ID 검색)는 일부만 있습니다. */
+type StoreCardStore = SimpleStore & Partial<Pick<StoreOverview, 'activityMetrics' | 'recentImages' | 'recentReviews'>>
+  & { metadata?: StoreMetadata };
+
+interface StoreCardProps<T extends StoreCardStore> {
+  store: T;
+  onClick: (store: T) => void;
   /** 목록에서 삭제 처리된 가게를 비활성 상태로 표시할 때 사용 */
   isDeleted?: boolean;
   selected?: boolean;
   onSelect?: BulkSelectHandler<number>;
   /** 목록 내 순서 (Shift + 클릭 범위 선택에 사용) */
   index?: number;
+  /** 랭킹 순 조회일 때 표시할 순위 */
+  rank?: number;
 }
 
 /** 카드에 한 번에 노출하는 카테고리 개수 */
 const VISIBLE_CATEGORIES = 2;
 
-const StoreCard = ({store, onClick, isDeleted = false, selected = false, onSelect, index}: StoreCardProps) => {
-  const formatDateTime = (dateString?: string) => {
-    if (!dateString) return '없음';
-    return new Date(dateString).toLocaleDateString('ko-KR');
-  };
+const METADATA_COUNTS: { key: keyof StoreMetadata; label: string; icon: string }[] = [
+  {key: 'subscriberCount', label: '구독', icon: 'bi-bookmark-heart'},
+  {key: 'reportCount', label: '신고', icon: 'bi-flag'}
+];
+
+const formatNumber = (value?: number) => (value ?? 0).toLocaleString();
+
+const StoreCard = <T extends StoreCardStore>({
+                                               store,
+                                               onClick,
+                                               isDeleted = false,
+                                               selected = false,
+                                               onSelect,
+                                               index,
+                                               rank
+                                             }: StoreCardProps<T>) => {
+  // 활성 가게는 그대로, 삭제·자동 삭제된 가게는 흐리게 처리합니다.
+  const isInactive = isDeleted || (Boolean(store.status) && store.status !== STORE_STATUS.ACTIVE);
 
   return (
     <div className="col-12 col-md-6 col-xl-4">
       <ItemCard
         item={store}
         onClick={isDeleted ? undefined : onClick}
-        muted={isDeleted}
-        className={`h-100 ${selected ? 'border border-primary border-2' : ''}`}
+        muted={isInactive}
+        className={`h-100 ${isInactive ? 'store-card--inactive' : ''} ${selected ? 'border border-primary border-2' : ''}`}
       >
         <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-start justify-content-between gap-2">
           <div className="min-w-0">
-            <h3 className="item-card__name text-truncate" title={store.name}>
-              <i className="bi bi-shop me-1 text-body-tertiary"/>
-              {store.name}
+            <h3 className="item-card__name store-card__title" title={store.name}>
+              {rank !== undefined && <span className="store-card__rank" aria-label={`${rank}위`}>{rank}</span>}
+              <i className="bi bi-shop text-body-tertiary"/>
+              <span className="text-truncate">{store.name}</span>
+              <StoreActivityIcon activitiesStatus={store.activitiesStatus}/>
+              <StoreTypeBadge storeType={store.storeType} className="flex-shrink-0"/>
             </h3>
             <p className="item-card__desc mb-0 text-truncate" title={store.address?.fullAddress}>
               <i className="bi bi-geo-alt me-1"/>
@@ -64,32 +85,15 @@ const StoreCard = ({store, onClick, isDeleted = false, selected = false, onSelec
             {selected ? '선택됨' : '선택'}
           </button>}<span className="rating-badge flex-shrink-0">
             <i className="bi bi-star-fill"/>
-            {formatRating(store.rating)}
+            {store.rating > 0 ? (
+              <>리뷰 {formatRating(store.rating)}{store.metadata && ` (${formatNumber(store.metadata.reviewCount)}개)`}</>
+            ) : formatRating(store.rating)}
           </span>
           </div>
         </div>
 
         <div className="form-chips">
-          {isDeleted ? (
-            <span className="badge bg-danger-subtle text-danger-emphasis">
-              <i className="bi bi-trash me-1"/>
-              삭제된 가게
-            </span>
-          ) : (
-            <span className={`badge ${getStoreStatusBadgeClass(store.status)}`}>
-              {getStoreStatusDisplayName(store.status)}
-            </span>
-          )}
-          {store.storeType && (
-            <span className={`badge ${getStoreTypeBadgeClass(store.storeType)} text-white`}>
-              <i className={`bi ${getStoreTypeIcon(store.storeType)} me-1`}/>
-              {getStoreTypeDisplayName(store.storeType)}
-            </span>
-          )}
-          <span className={`badge ${getActivitiesStatusBadgeClass(store.activitiesStatus)}`}>
-            <i className="bi bi-activity me-1"/>
-            {getActivitiesStatusDisplayName(store.activitiesStatus)}
-          </span>
+          <StoreStatusBadge status={isDeleted ? STORE_STATUS.DELETED : store.status}/>
           {store.labels?.map((label, idx) => (
             <span key={idx} className={`badge ${getLabelBadgeClass(label)}`}>
               <i className={`bi ${getLabelIcon(label)} me-1`}/>
@@ -107,10 +111,81 @@ const StoreCard = ({store, onClick, isDeleted = false, selected = false, onSelec
           )}
         </div>
 
-        <p className="item-card__desc mt-auto pt-3 mb-0">
-          <i className="bi bi-calendar3 me-1"/>
-          {formatDateTime(store.createdAt)} 등록
-        </p>
+        {(store.activityMetrics || store.metadata) && (
+          <ul className="store-card__stats">
+            {store.activityMetrics && (
+              <>
+                <li className="store-card__stat" title="최근 1달 조회수 (조회한 유저 수)">
+                  <i className="bi bi-eye"/>조회 (1달)
+                  <strong>{formatNumber(store.activityMetrics.VIEW_COUNT)}</strong>
+                  <span className="store-card__stat-sub">({formatNumber(store.activityMetrics.UNIQUE_VIEW_COUNT)}명)</span>
+                </li>
+                <li className="store-card__stat" title="최근 1달 방문 성공 / 실패">
+                  <i className="bi bi-person-walking"/>방문 (1달)
+                  <strong>
+                    <span className="text-success">{formatNumber(store.activityMetrics.VISIT_SUCCESS_COUNT)}</span>
+                    <span className="store-card__stat-sub">/</span>
+                    <span className="text-danger">{formatNumber(store.activityMetrics.VISIT_FAIL_COUNT)}</span>
+                  </strong>
+                </li>
+              </>
+            )}
+            {store.metadata && METADATA_COUNTS.map(({key, label, icon}) => {
+              const isAlert = key === 'reportCount' && store.metadata[key] > 0;
+              return (
+                <li key={key} className={`store-card__stat${isAlert ? ' store-card__stat--alert' : ''}`}>
+                  <i className={`bi ${icon}`}/>{label}
+                  <strong>{formatNumber(store.metadata[key])}</strong>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {store.recentImages && store.recentImages.length > 0 && (
+          <ImageStrip className="store-card__thumbs">
+            {store.recentImages.map(image => (
+              <img key={image.imageId} src={image.url} alt="가게 최신 이미지" loading="lazy"/>
+            ))}
+          </ImageStrip>
+        )}
+
+        {store.recentReviews && store.recentReviews.length > 0 && (
+          <ImageStrip className="store-card__reviews">
+            {store.recentReviews.map(review => (
+              <div key={review.reviewId} className="store-card__review" title={review.contents || undefined}>
+                <div className="store-card__review-head">
+                  <span className="store-card__review-rating">
+                    <i className="bi bi-star-fill"/>{formatRating(review.rating)}
+                  </span>
+                  {review.status === 'FILTERED' && (
+                    <span className="badge bg-secondary-subtle text-secondary-emphasis">블라인드</span>
+                  )}
+                  <span className="store-card__review-date"><RelativeTime date={review.createdAt}/></span>
+                </div>
+                <p className="store-card__review-text">{review.contents || '(내용 없음)'}</p>
+              </div>
+            ))}
+          </ImageStrip>
+        )}
+
+        <div className="store-card__footer">
+          <span className="item-card__desc mt-0">
+            <i className="bi bi-calendar3 me-1"/>
+            <RelativeTime date={store.createdAt}/> 등록
+          </span>
+          <a
+            href={getStoreAppLink(store.storeId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="store-card__link"
+            onClick={event => event.stopPropagation()}
+            onKeyDown={event => event.stopPropagation()}
+          >
+            앱에서 가게 보기
+            <i className="bi bi-box-arrow-up-right"/>
+          </a>
+        </div>
       </ItemCard>
     </div>
   );

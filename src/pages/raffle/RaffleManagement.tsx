@@ -11,8 +11,9 @@ import {usePermission} from '@/hooks/usePermission';
 import {AdminRole} from '@/types/admin';
 import {POINT_TICKET_ENUM_NAME} from '@/types/point';
 import {POINT_RAFFLE_COST_TYPE, Raffle, RAFFLE_ENUM_NAMES} from '@/types/raffle';
-import {formatDateTime} from '@/utils/dateUtils';
 import RaffleFormModal from './RaffleFormModal';
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatDateTime} from '@/utils/dateUtils';
 
 const PAGE_SIZE = 20;
 const LABEL_ENUM_NAMES = [RAFFLE_ENUM_NAMES.status, RAFFLE_ENUM_NAMES.costType, POINT_TICKET_ENUM_NAME];
@@ -236,7 +237,7 @@ const RaffleManagement = () => {
                   )}
                 </td>
                 <td className="text-end">{raffle.entryCount.toLocaleString()}</td>
-                <td className="small text-body-secondary text-nowrap">{formatDateTime(raffle.updatedAt)}</td>
+                <td className="small text-body-secondary text-nowrap"><RelativeTime date={raffle.updatedAt}/></td>
                 {canManage && (
                   <td className="text-end">
                     <button

@@ -1,6 +1,5 @@
 import DetailField from '@/components/common/DetailField';
 import {SocialType, User, UserRole, UserRoleOption, UserSettings} from '@/types/user';
-import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 import {
   getMarketingConsentBadgeClass,
   getMarketingConsentDisplayName,
@@ -10,6 +9,7 @@ import {
   getUserRoleLabel,
   getUserRoleValue
 } from '@/utils/display/userDisplay';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface UserBasicInfoTabProps {
   /** 상세 조회 결과 */
@@ -86,7 +86,7 @@ const UserBasicInfoTab = ({
             {getSocialTypeBadge(userDetail?.socialType)}
           </DetailField>
           <DetailField label="가입일" className="col-12 col-md-4">
-            {formatDateTime(userDetail?.createdAt)}
+            <RelativeTime date={userDetail?.createdAt}/>
           </DetailField>
         </div>
       </div>

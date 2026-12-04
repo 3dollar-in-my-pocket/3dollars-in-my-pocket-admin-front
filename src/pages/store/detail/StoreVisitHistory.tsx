@@ -6,6 +6,7 @@ import {ActivityAuthor} from "@/types/domain";
 import HistoryPanel from "@/components/common/HistoryPanel";
 import useCursorPagination from "@/hooks/useCursorPagination";
 import {formatDateTimeShortKo} from "@/utils/dateUtils";
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface StoreVisitHistoryProps {
   storeId: string;
@@ -92,7 +93,7 @@ const StoreVisitHistory = ({storeId, isActive, onAuthorClick}: StoreVisitHistory
               </div>
               <span className="item-card__desc mt-0 flex-shrink-0">
                 <i className="bi bi-calendar me-1"/>
-                {formatDateTimeShortKo(visit.visitDateTime)}
+                <RelativeTime date={visit.visitDateTime}/>
               </span>
             </div>
           </div>

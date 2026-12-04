@@ -1,4 +1,3 @@
-import StoreTypeBadge from '@/components/common/badges/StoreTypeBadge';
 import {useCallback, useState} from 'react';
 import couponApi from '@/api/couponApi';
 import {Coupon, COUPON_STATUS} from '@/types/coupon';
@@ -12,11 +11,10 @@ import EmptyState from '@/components/common/EmptyState';
 import PageHeader from '@/components/common/PageHeader';
 import FilterCard from '@/components/common/FilterCard';
 import SectionCard from '@/components/common/SectionCard';
+import StoreActivityCard from '@/components/store/StoreActivityCard';
+import RelativeTime from '@/components/common/RelativeTime';
 
 const STATUS_OPTIONS = [COUPON_STATUS.ACTIVE, COUPON_STATUS.STOPPED, COUPON_STATUS.ENDED];
-
-/** 카드에 한 번에 노출하는 카테고리 개수 */
-const VISIBLE_CATEGORIES = 2;
 
 const CouponManagement = () => {
   const [selectedStore, setSelectedStore] = useState<any>(null);
@@ -151,102 +149,82 @@ const CouponManagement = () => {
                   : 0;
 
                 return (
-                  <div key={coupon.couponId || index} className="col-12">
-                    <div className="item-card">
-                      <div className="item-card__body">
-                        {/* 가게 정보 */}
-                        <div className="d-flex align-items-start justify-content-between gap-2 pb-2 mb-3 border-bottom">
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              className="btn btn-link p-0 text-start item-card__name text-decoration-none"
-                              onClick={() => handleStoreClick(coupon.store)}
-                            >
-                              <i className="bi bi-shop me-1"/>
-                              {coupon.store?.name || '가게 이름 없음'}
-                              <i className="bi bi-box-arrow-up-right ms-1 small"/>
-                            </button>
-                            <p className="item-card__desc mb-0">
-                              <i className="bi bi-geo-alt me-1"/>
-                              {coupon.store?.address?.fullAddress || '주소 정보 없음'}
-                            </p>
-                          </div>
-                          <div className="form-chips mt-0 flex-shrink-0 justify-content-end">
-                            <StoreTypeBadge storeType={coupon.store?.storeType}/>
-                            {coupon.store?.categories?.slice(0, VISIBLE_CATEGORIES).map((category: any, idx: number) => (
-                              <span key={idx} className="form-chip">{category.name}</span>
-                            ))}
-                            {coupon.store?.categories?.length > VISIBLE_CATEGORIES && (
-                              <span className="form-chip">
-                                +{coupon.store.categories.length - VISIBLE_CATEGORIES}
-                              </span>
+                  <div key={coupon.couponId || index} className="col-12 col-lg-6">
+                    <StoreActivityCard
+                      store={coupon.store ?? null}
+                      onStoreClick={handleStoreClick}
+                      deleted={coupon.status === COUPON_STATUS.ENDED}
+                      deletedLabel="사용 종료된 쿠폰"
+                      footer={(
+                        <>
+                          <span className="font-monospace">#{coupon.couponId}</span>
+                          <span className="flex-shrink-0">
+                            <RelativeTime date={coupon.createdAt}/> 생성
+                            {coupon.updatedAt && coupon.updatedAt !== coupon.createdAt && (
+                              <> · <RelativeTime date={coupon.updatedAt}/> 수정</>
                             )}
-                          </div>
-                        </div>
-
-                        {/* 쿠폰 정보 */}
-                        <div className="d-flex align-items-center flex-wrap gap-2 mb-1">
-                          <h3 className="item-card__name mb-0">{coupon.name}</h3>
+                          </span>
+                        </>
+                      )}
+                    >
+                      {/* 쿠폰 정보 */}
+                      <div className="d-flex align-items-center flex-wrap gap-2">
+                        <h3 className="item-card__name mb-0">{coupon.name}</h3>
+                        {coupon.status === COUPON_STATUS.STOPPED && (
                           <span className={`badge ${getCouponStatusBadgeClass(coupon.status)}`}>
+                            <i className="bi bi-pause-circle-fill me-1"/>
                             {getCouponStatusDisplayName(coupon.status)}
                           </span>
-                          <span className="item-card__desc font-monospace">#{coupon.couponId}</span>
-                        </div>
+                        )}
+                      </div>
 
-                        {/* 발급 / 사용 현황 */}
-                        <div className="row g-3 mt-2">
-                          <div className="col-12 col-md-6">
-                            <div className="stat-tile">
-                              <span className="stat-tile__label">발급 현황</span>
-                              <span className="stat-tile__value">
-                                {coupon.currentIssuedCount.toLocaleString()}
-                                <span className="text-secondary fw-normal fs-6">
-                                  {' / '}{coupon.maxIssuableCount.toLocaleString()}
-                                </span>
+                      {/* 발급 / 사용 현황 */}
+                      <div className="row g-3">
+                        <div className="col-12 col-md-6">
+                          <div className="stat-tile">
+                            <span className="stat-tile__label">발급 현황</span>
+                            <span className="stat-tile__value">
+                              {coupon.currentIssuedCount.toLocaleString()}
+                              <span className="text-secondary fw-normal fs-6">
+                                {' / '}{coupon.maxIssuableCount.toLocaleString()}
                               </span>
-                              <div className="meter mt-1">
-                                <div className="meter__fill" style={{width: `${progress}%`}}/>
-                              </div>
-                              <span className="stat-tile__label">{progress}% 발급</span>
+                            </span>
+                            <div className="meter mt-1">
+                              <div className="meter__fill" style={{width: `${progress}%`}}/>
                             </div>
-                          </div>
-
-                          <div className="col-12 col-md-6">
-                            <div className="stat-tile">
-                              <span className="stat-tile__label">사용 현황</span>
-                              <span className="stat-tile__value">
-                                {coupon.currentUsedCount.toLocaleString()}
-                                <span className="text-secondary fw-normal fs-6">
-                                  {' / '}{coupon.currentIssuedCount.toLocaleString()}
-                                </span>
-                              </span>
-                              <div className="meter mt-1">
-                                <div className="meter__fill meter__fill--success" style={{width: `${usageRate}%`}}/>
-                              </div>
-                              <span className="stat-tile__label">{usageRate}% 사용</span>
-                            </div>
+                            <span className="stat-tile__label">{progress}% 발급</span>
                           </div>
                         </div>
 
-                        {/* 기간 정보 */}
-                        <div className="form-summary mt-3 pt-2 border-top">
-                          <div className="form-summary__row">
-                            <span className="form-summary__label">유효 기간</span>
-                            <span className="form-summary__value">
-                              {formatCouponDate(coupon.validityPeriod.startDateTime)}
-                              {' ~ '}
-                              {formatCouponDate(coupon.validityPeriod.endDateTime)}
+                        <div className="col-12 col-md-6">
+                          <div className="stat-tile">
+                            <span className="stat-tile__label">사용 현황</span>
+                            <span className="stat-tile__value">
+                              {coupon.currentUsedCount.toLocaleString()}
+                              <span className="text-secondary fw-normal fs-6">
+                                {' / '}{coupon.currentIssuedCount.toLocaleString()}
+                              </span>
                             </span>
-                          </div>
-                          <div className="form-summary__row">
-                            <span className="form-summary__label">생성 / 수정</span>
-                            <span className="form-summary__value form-summary__value--muted">
-                              {formatCouponDate(coupon.createdAt)} / {formatCouponDate(coupon.updatedAt)}
-                            </span>
+                            <div className="meter mt-1">
+                              <div className="meter__fill meter__fill--success" style={{width: `${usageRate}%`}}/>
+                            </div>
+                            <span className="stat-tile__label">{usageRate}% 사용</span>
                           </div>
                         </div>
                       </div>
-                    </div>
+
+                      {/* 기간 정보 */}
+                      <div className="form-summary">
+                        <div className="form-summary__row">
+                          <span className="form-summary__label">유효 기간</span>
+                          <span className="form-summary__value">
+                            {formatCouponDate(coupon.validityPeriod.startDateTime)}
+                            {' ~ '}
+                            {formatCouponDate(coupon.validityPeriod.endDateTime)}
+                          </span>
+                        </div>
+                      </div>
+                    </StoreActivityCard>
                   </div>
                 );
               })

@@ -3,13 +3,14 @@ import DetailField from '@/components/common/DetailField';
 import StoreInfoSection from '@/components/StoreInfoSection';
 import {SimpleStore} from '@/types/store';
 import {StorePost} from '@/types/storePost';
-import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 import {
   getPostImageSections,
   getStickerEmoji,
   getTotalStickerCount,
   isPostEdited
 } from '@/utils/display/storePostDisplay';
+import ImageStrip from '@/components/common/ImageStrip';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface StorePostDetailModalProps {
   show: boolean;
@@ -87,22 +88,13 @@ const StorePostDetailModal = ({show, onHide, post, onStoreClick}: StorePostDetai
               <i className="bi bi-images"/>
               첨부 이미지 {imageSections.length}개
             </h3>
-            <div className="row g-2">
+            <ImageStrip>
               {imageSections.map((section, index) => (
-                <div key={index} className="col-6 col-md-4">
-                  <a
-                    href={section.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="새 창에서 원본 보기"
-                  >
-                    <div className="store-post__image" style={{aspectRatio: section.ratio || 1}}>
-                      <img src={section.url} alt={`소식 이미지 ${index + 1}`} loading="lazy"/>
-                    </div>
-                  </a>
+                <div key={index} className="store-post__image">
+                  <img src={section.url} alt={`소식 이미지 ${index + 1}`} loading="lazy"/>
                 </div>
               ))}
-            </div>
+            </ImageStrip>
           </div>
         )}
 
@@ -141,10 +133,10 @@ const StorePostDetailModal = ({show, onHide, post, onStoreClick}: StorePostDetai
           </h3>
           <div className="row g-3">
             <DetailField label="등록일" className="col-12 col-md-6">
-              {formatDateTime(post.createdAt)}
+              <RelativeTime date={post.createdAt}/>
             </DetailField>
             <DetailField label="수정일" className="col-12 col-md-6">
-              {formatDateTime(post.updatedAt)}
+              <RelativeTime date={post.updatedAt}/>
             </DetailField>
           </div>
         </div>
