@@ -2,11 +2,17 @@ import React, {useState} from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import applicationApi from '@/api/applicationApi';
+import enumApi from '@/api/enumApi';
 import DeepLinkSelector from './DeepLinkSelector';
 
 vi.mock('@/api/applicationApi', () => ({default: {getSchemes: vi.fn()}}));
+vi.mock('@/api/enumApi', () => ({default: {getEnum: vi.fn()}}));
 
 beforeEach(() => {
+  vi.mocked(enumApi.getEnum).mockResolvedValue({
+    ok: true,
+    data: {StoreType: [{key: 'USER_STORE', description: '유저 가게'}, {key: 'BOSS_STORE', description: '사장님 가게'}]}
+  } as any);
   vi.mocked(applicationApi.getSchemes).mockResolvedValue({
     ok: true,
     data: {contents: [{path: '/home', description: '홈'}, {

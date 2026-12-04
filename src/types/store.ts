@@ -125,16 +125,8 @@ export interface SimpleStore {
   updatedAt?: string;
 }
 
-/** 전국 가게 랭킹 타입 (GET /v1/ranking/stores의 rankingType) */
-export const STORE_RANKING_TYPES = {
-  POPULAR_30D: 'POPULAR_30D',
-  MOST_VIEWED_30D: 'MOST_VIEWED_30D',
-  MOST_VISITED_30D: 'MOST_VISITED_30D',
-  MOST_FAVORITED: 'MOST_FAVORITED',
-  MOST_REVIEWED: 'MOST_REVIEWED'
-} as const;
-
-export type StoreRankingType = typeof STORE_RANKING_TYPES[keyof typeof STORE_RANKING_TYPES];
+/** 전국 가게 랭킹 타입 (GET /v1/ranking/stores의 rankingType). 선택지는 enumApi의 StoreRankingType에서 조회합니다. */
+export type StoreRankingType = string;
 
 /** StoreRankingMetricKey — 오늘 버전 랭킹의 가게 활동 지표 키 */
 export type StoreRankingMetricKey =
@@ -143,7 +135,9 @@ export type StoreRankingMetricKey =
   | 'VISIT_SUCCESS_COUNT'
   | 'VISIT_FAIL_COUNT'
   | 'FAVORITE_COUNT'
-  | 'REVIEW_COUNT';
+  | 'REVIEW_COUNT'
+  | 'REPORT_COUNT'
+  | 'IMAGE_COUNT';
 
 /**
  * StoreOverviewResponse — 가게 목록·검색·랭킹 응답

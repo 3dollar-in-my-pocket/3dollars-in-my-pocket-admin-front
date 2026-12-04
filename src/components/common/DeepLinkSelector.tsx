@@ -2,6 +2,7 @@ import React, {useEffect, useId, useRef, useState} from 'react';
 import {Badge, Form} from 'react-bootstrap';
 import applicationApi, {AppScheme} from '@/api/applicationApi';
 import {fillDeepLinkPath} from '@/utils/deepLinkUtils';
+import useEnumOptions from '@/hooks/useEnumOptions';
 
 const inAppBrowser = '/browser?url={{url}}';
 const browserPrefix = '/browser?url=';
@@ -41,6 +42,7 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
                                                              className = ''
                                                            }) => {
   const [schemes, setSchemes] = useState<AppScheme[]>([]);
+  const {options: storeTypeOptions} = useEnumOptions('StoreType');
   const [selection, setSelection] = useState(() => getSelection(value));
   const {scheme: selectedScheme, params: schemeParams} = selection;
   const isCustomPath = selectedScheme === 'custom';
@@ -188,8 +190,9 @@ const DeepLinkSelector: React.FC<DeepLinkSelectorProps> = ({
                   className="border-2"
                 >
                   <option value="">가게 유형을 선택하세요</option>
-                  <option value="USER_STORE">유저 가게</option>
-                  <option value="BOSS_STORE">사장님 가게</option>
+                  {storeTypeOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
                 </Form.Select>
               ) : (
                 <Form.Control
