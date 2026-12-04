@@ -16,18 +16,20 @@ import useConfirm from '@/hooks/useConfirm';
 import {usePermission} from '@/hooks/usePermission';
 import {AdminRole} from '@/types/admin';
 import {ApiResponse} from '@/types/api';
-import {ActivitiesStatus, SimpleStore, STORE_STATUS, STORE_TYPE, StoreMenu} from '@/types/store';
+import {SimpleStore, STORE_STATUS, STORE_TYPE, StoreMenu} from '@/types/store';
 import {
   CandidateStore,
   STORE_DUPLICATE_CANDIDATE_STATUS,
   StoreDuplicateCandidate,
   StoreDuplicateCandidateStatus
 } from '@/types/storeDuplicateCandidate';
-import {formatDateTimeShortKo} from '@/utils/dateUtils';
 import {DAYS_OF_WEEK} from '@/utils/display/advertisementDisplay';
-import {getActivitiesStatusBadgeClass, getActivitiesStatusDisplayName} from '@/utils/display/storeDisplay';
 import StoreDetailModal from './StoreDetailModal';
 import StoreTransferResultSummary from './StoreTransferResultSummary';
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatRelativeTime} from '@/utils/dateUtils';
+import {useImageViewer} from '@/hooks/useImageViewer';
+import StoreActivityIcon from '@/components/common/badges/StoreActivityIcon';
 
 const PAGE_SIZE = 20;
 
@@ -104,6 +106,7 @@ const RecentImages = ({store, images, imageCount}: {
   images: CandidateStore['recentImages'];
   imageCount: number;
 }) => {
+  const openImageViewer = useImageViewer();
   if (images.length === 0) {
     return (
       <div className="dup-panel__empty">
@@ -115,11 +118,12 @@ const RecentImages = ({store, images, imageCount}: {
   return (
     <div className="dup-images">
       {images.slice(0, RECENT_IMAGE_SLOTS).map((image, index) => (
-        <a key={image.imageId} href={image.url} target="_blank" rel="noopener noreferrer" className="review-thumb"
-           title={`${formatDateTimeShortKo(image.createdAt)} 등록`}>
+        <button key={image.imageId} type="button" className="review-thumb review-thumb--zoomable"
+                title={`${formatRelativeTime(image.createdAt)} 등록 · 크게 보기`}
+                onClick={() => openImageViewer(images.map(img => img.url), index)}>
           <img src={image.url} alt={`${store.name} 최근 이미지`} loading="lazy"/>
           {index === images.length - 1 && restCount > 0 && <span className="review-thumb__more">+{restCount}</span>}
-        </a>
+        </button>
       ))}
     </div>
   );
@@ -195,17 +199,6 @@ const BusinessHours = ({appearanceDays, openingHours}: Pick<CandidateStore, 'app
   );
 };
 
-/** 최근 활동 여부. 활동이 없는 쪽이 제거 후보로 판단하기 쉽도록 표시합니다. */
-const ActivitiesStatusBadge = ({activitiesStatus}: { activitiesStatus: ActivitiesStatus }) => {
-  // getActivitiesStatusBadgeClass는 'bg-primary' 형태라 subtle 배지 클래스로 변환합니다.
-  const color = getActivitiesStatusBadgeClass(activitiesStatus).replace('bg-', '');
-  return (
-    <span className={`badge bg-${color}-subtle text-${color}-emphasis`}>
-      <i className="bi bi-activity me-1" aria-hidden="true"/>{getActivitiesStatusDisplayName(activitiesStatus)}
-    </span>
-  );
-};
-
 interface StorePanelProps {
   candidateStore: CandidateStore | null;
   other: CandidateStore | null;
@@ -235,8 +228,8 @@ const StorePanel = ({candidateStore, other, actionable, disabled, onOpenDetail, 
       <div className="dup-panel__head">
         <div className="d-flex flex-wrap align-items-center gap-1">
           <StoreTypeBadge storeType={store.storeType}/>
-          {!isActive(store) && <StoreStatusBadge status={store.status}/>}
-          {store.activitiesStatus && <ActivitiesStatusBadge activitiesStatus={store.activitiesStatus}/>}
+          <StoreStatusBadge status={store.status}/>
+          <StoreActivityIcon activitiesStatus={store.activitiesStatus}/>
           <span className="dup-panel__id">#{store.storeId}</span>
         </div>
         <button
@@ -251,8 +244,8 @@ const StorePanel = ({candidateStore, other, actionable, disabled, onOpenDetail, 
           <span><i className="bi bi-geo-alt me-1"/>{store.address?.fullAddress || '주소 정보 없음'}</span>
           <span className="d-flex flex-wrap align-items-center gap-2">
             <span className="rating-badge"><i className="bi bi-star-fill"/>{store.rating.toFixed(1)}</span>
-            {store.createdAt && <span>등록 {formatDateTimeShortKo(store.createdAt)}</span>}
-            {store.updatedAt && <span>마지막 수정 {formatDateTimeShortKo(store.updatedAt)}</span>}
+            {store.createdAt && <span>등록 <RelativeTime date={store.createdAt}/></span>}
+            {store.updatedAt && <span>마지막 수정 <RelativeTime date={store.updatedAt}/></span>}
           </span>
           {store.categories.length > 0 && (
             <span><i className="bi bi-tag me-1"/>{store.categories.map(category => category.name).join(', ')}</span>
@@ -457,7 +450,7 @@ const StoreDuplicateCandidateManagement = () => {
           </div>
           <div className="dup-candidate__aside">
             {candidate.status !== STORE_DUPLICATE_CANDIDATE_STATUS.PENDING && statusOption &&<span className={`badge ${statusOption.badgeClass}`}>{statusOption.label}</span>}
-            <span>후보 생성 {formatDateTimeShortKo(candidate.createdAt)}</span>
+            <span>후보 생성 <RelativeTime date={candidate.createdAt}/></span>
           </div>
         </div>
 

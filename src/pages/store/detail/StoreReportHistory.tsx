@@ -7,6 +7,7 @@ import useCursorPagination from "@/hooks/useCursorPagination";
 import {StoreReport, StoreReportReason} from "@/types/report";
 import {ActivityAuthor} from "@/types/domain";
 import {formatDateTimeShortKo as formatDateTime} from "@/utils/dateUtils";
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface StoreReportHistoryProps {
   storeId: string;
@@ -120,7 +121,7 @@ const StoreReportHistory = ({storeId, isActive, onAuthorClick}: StoreReportHisto
                 </div>
                 <span className="item-card__desc mt-0 flex-shrink-0">
                   <i className="bi bi-clock me-1"/>
-                  {formatDateTime(report.createdAt)}
+                  <RelativeTime date={report.createdAt}/>
                 </span>
               </div>
 
@@ -173,7 +174,7 @@ const StoreReportHistory = ({storeId, isActive, onAuthorClick}: StoreReportHisto
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">신고 일시</label>
-                    <p className="form-control-plaintext">{formatDateTime(selectedReport.createdAt)}</p>
+                    <p className="form-control-plaintext"><RelativeTime date={selectedReport.createdAt}/></p>
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">가게 타입</label>

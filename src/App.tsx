@@ -8,11 +8,14 @@ import './styles/push.css'
 import {RouterProvider} from "react-router/dom";
 import router from "./router/Router";
 import {ConfirmProvider} from "./hooks/useConfirm";
+import {ImageViewerProvider} from "./hooks/useImageViewer";
 
 const App: React.FC = () => {
   return (
     <ConfirmProvider>
-      <RouterProvider router={router}/>
+      <ImageViewerProvider>
+        <RouterProvider router={router}/>
+      </ImageViewerProvider>
     </ConfirmProvider>
   );
 };

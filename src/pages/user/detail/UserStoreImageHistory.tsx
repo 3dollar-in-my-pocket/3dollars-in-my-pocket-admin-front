@@ -1,5 +1,4 @@
-import StoreTypeBadge from '@/components/common/badges/StoreTypeBadge';
-import {useCallback, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 import {toast} from 'react-toastify';
 import storeImageApi from "@/api/storeImageApi";
 
@@ -9,6 +8,13 @@ import {StoreImage, StoreImageStatus} from "@/types/storeImage";
 import {SimpleStore, StoreStatus} from "@/types/store";
 import {formatDateTimeKo as formatDateTime} from "@/utils/dateUtils";
 import useConfirm from "@/hooks/useConfirm";
+import RelativeTime from '@/components/common/RelativeTime';
+import StoreStatusBadge from '@/components/common/badges/StoreStatusBadge';
+import {useImageViewer} from '@/hooks/useImageViewer';
+import StoreActivityCard from '@/components/store/StoreActivityCard';
+import StoreImageTile from '@/components/store/StoreImageTile';
+import ImageStrip from '@/components/common/ImageStrip';
+import {groupConsecutive} from '@/utils/groupUtils';
 
 interface UserStoreImageHistoryProps {
   userId: string;
@@ -19,6 +25,7 @@ interface UserStoreImageHistoryProps {
 }
 
 const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageHistoryProps) => {
+  const openImageViewer = useImageViewer();
   const [selectedImage, setSelectedImage] = useState<StoreImage | null>(null);
   const confirm = useConfirm();
   const [showModal, setShowModal] = useState(false);
@@ -43,6 +50,11 @@ const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageH
     enabled: Boolean(userId && isActive),
     deps: [userId]
   });
+  // 가게가 없는(삭제된 가게) 이미지는 서로 묶지 않습니다.
+  const imageGroups = useMemo(
+    () => groupConsecutive(storeImages, image => image.store?.storeId ?? `image-${image.imageId}`),
+    [storeImages]
+  );
 
   const handleImageClick = (storeImage: StoreImage) => {
     setSelectedImage(storeImage);
@@ -55,27 +67,11 @@ const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageH
   };
 
   const getImageStatusBadge = (status?: StoreImageStatus) => {
-    if (!status) return null;
-    const badgeClass = status === 'ACTIVE'
-      ? 'bg-success-subtle text-success-emphasis'
-      : 'bg-secondary-subtle text-secondary-emphasis';
-    const statusText = status === 'ACTIVE' ? '노출중인 이미지' : '삭제된 이미지';
+    // 노출 중인 이미지는 라벨 없이 두고, 삭제된 이미지만 표시합니다.
+    if (!status || status === 'ACTIVE') return null;
     return (
-      <span className={`badge ${badgeClass}`}>
-        {statusText}
-      </span>
-    );
-  };
-
-  const getStoreStatusBadge = (status?: StoreStatus) => {
-    if (!status) return null;
-    const badgeClass = status === 'ACTIVE'
-      ? 'bg-info-subtle text-info-emphasis'
-      : 'bg-warning-subtle text-warning-emphasis';
-    const statusText = status === 'ACTIVE' ? '운영 중인 가게' : '삭제된 가게'
-    return (
-      <span className={`badge ${badgeClass}`}>
-        {statusText}
+      <span className="badge bg-secondary-subtle text-secondary-emphasis">
+        <i className="bi bi-trash me-1"/>삭제된 이미지
       </span>
     );
   };
@@ -124,95 +120,35 @@ const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageH
         emptyDescription="아직 등록한 가게 이미지가 없습니다."
       >
         <div className="row g-3">
-          {storeImages.map((storeImage, index) => (
-            <div key={storeImage.imageId || index} className="col-md-6 col-lg-4">
-              <div
-                className="item-card item-card--clickable h-100"
-                role="button"
-                tabIndex={0}
-                onClick={() => handleImageClick(storeImage)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    handleImageClick(storeImage);
-                  }
-                }}
-              >
-                <div className="store-post__image position-relative" style={{aspectRatio: 1}}>
-                  <img
-                    src={storeImage.url}
-                    alt={`가게 이미지 ${storeImage.imageId}`}
-                    loading="lazy"
-                    onError={(e: any) => {
-                      e.target.style.display = 'none';
-                      e.target.nextElementSibling.style.display = 'flex';
-                    }}
-                  />
-                  <div className="d-none align-items-center justify-content-center w-100 h-100 bg-light text-muted">
-                    <div className="text-center">
-                      <i className="bi bi-image fs-1"/>
-                      <p className="small mb-0">이미지를 불러올 수 없습니다</p>
-                    </div>
-                  </div>
-                  <div className="position-absolute top-0 end-0 m-2">
-                    {getImageStatusBadge(storeImage.status)}
-                  </div>
-                </div>
-                <div className="item-card__body">
-                  <div className="d-flex align-items-start justify-content-between gap-2">
-                    {storeImage.store && onStoreClick ? (
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 text-decoration-none item-card__name clickable-author text-start min-w-0"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onStoreClick(storeImage.store);
-                        }}
-                      >
-                        {storeImage.store.name || '가게명 없음'}
-                        <i className="bi bi-box-arrow-up-right ms-1"/>
-                      </button>
-                    ) : (
-                      <h3 className="item-card__name min-w-0">{storeImage.store?.name || '가게명 없음'}</h3>
-                    )}
-                    <StoreTypeBadge storeType={storeImage.store?.storeType}/>
-                  </div>
-
-                  <div className="d-flex align-items-center flex-wrap gap-1 mt-2">
-                    {getImageStatusBadge(storeImage.status)}
-                    {getStoreStatusBadge(storeImage.store?.status)}
-                  </div>
-
-                  <p className="item-card__desc">
-                    <i className="bi bi-geo-alt me-1"/>
-                    {storeImage.store?.address?.fullAddress || '주소 정보 없음'}
-                  </p>
-
-                  <div className="d-flex align-items-center flex-wrap gap-1 mt-2">
-                    <span className="rating-badge">
-                      <i className="bi bi-star-fill"/>
-                      {storeImage.store?.rating ? storeImage.store.rating.toFixed(1) : '0.0'}점
-                    </span>
-                    {storeImage.store?.categories?.slice(0, 2).map((category, idx) => (
-                      <span key={idx} className="badge bg-primary-subtle text-primary-emphasis">
-                        {category?.name || '카테고리'}
-                      </span>
+          {/* 목록 순서를 유지하면서 연속된 같은 가게의 이미지를 한 카드로 묶습니다. */}
+          {imageGroups.map(group => {
+            const first = group.entries[0].item;
+            return (
+              <div key={first.imageId} className="col-12 col-lg-6">
+                <StoreActivityCard
+                  store={first.store ?? null}
+                  onStoreClick={onStoreClick}
+                  footer={(
+                    <>
+                      <span><i className="bi bi-images me-1"/>이미지 {group.entries.length}장</span>
+                      <RelativeTime date={first.createdAt}/>
+                    </>
+                  )}
+                >
+                  <ImageStrip>
+                    {group.entries.map(({item: storeImage}) => (
+                      <StoreImageTile
+                        key={storeImage.imageId}
+                        image={storeImage}
+                        onClick={handleImageClick}
+                        meta={<RelativeTime date={storeImage.createdAt}/>}
+                      />
                     ))}
-                    {storeImage.store?.categories && storeImage.store.categories.length > 2 && (
-                      <span className="badge bg-secondary-subtle text-secondary-emphasis">
-                        +{storeImage.store.categories.length - 2}개
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="item-card__desc">
-                    <i className="bi bi-calendar3 me-1"/>
-                    {formatDateTime(storeImage.createdAt)}
-                  </p>
-                </div>
+                  </ImageStrip>
+                </StoreActivityCard>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </HistoryPanel>
 
@@ -238,6 +174,9 @@ const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageH
                       <img
                         src={selectedImage.url}
                         alt={`가게 이미지 ${selectedImage.imageId}`}
+                        className="zoomable-image"
+                        title="클릭하면 크게 보기"
+                        onClick={() => openImageViewer([selectedImage.url])}
                         loading="lazy"
                         onError={(e: any) => {
                           e.target.style.display = 'none';
@@ -268,7 +207,7 @@ const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageH
                         <label className="form-label fw-bold">가게 정보</label>
                         <p className="form-control-plaintext mb-1">{selectedImage.store?.name || '가게명 없음'}</p>
                         <div className="d-flex gap-2 flex-wrap mb-1">
-                          {getStoreStatusBadge(selectedImage.store?.status)}
+                          <StoreStatusBadge status={selectedImage.store?.status}/>
                         </div>
                         <p className="item-card__desc mt-0">
                           {selectedImage.store?.address?.fullAddress || '주소 정보 없음'}
@@ -276,7 +215,7 @@ const UserStoreImageHistory = ({userId, isActive, onStoreClick}: UserStoreImageH
                       </div>
                       <div className="col-12">
                         <label className="form-label fw-bold">등록일시</label>
-                        <p className="form-control-plaintext">{formatDateTime(selectedImage.createdAt)}</p>
+                        <p className="form-control-plaintext"><RelativeTime date={selectedImage.createdAt}/></p>
                       </div>
                     </div>
                   </div>

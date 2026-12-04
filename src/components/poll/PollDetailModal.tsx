@@ -2,7 +2,6 @@ import {Modal} from 'react-bootstrap';
 import DetailField from '@/components/common/DetailField';
 import {Poll} from '@/types/poll';
 import {ActivityAuthor} from '@/types/domain';
-import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 import {getWriterTypeDisplayName, getWriterTypeIcon} from '@/utils/display/writerDisplay';
 import {
   getPercentage,
@@ -12,6 +11,8 @@ import {
   getWinningOptionId,
   POLL_STATUS_CONFIG
 } from '@/utils/display/pollDisplay';
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 
 interface PollDetailModalProps {
   show: boolean;
@@ -175,10 +176,10 @@ const PollDetailModal = ({show, onHide, poll, onAuthorClick, onDelete}: PollDeta
               {formatDateTime(poll.period.endDateTime)}
             </DetailField>
             <DetailField label="생성일" className="col-12 col-md-6">
-              {formatDateTime(poll.createdAt)}
+              <RelativeTime date={poll.createdAt}/>
             </DetailField>
             <DetailField label="수정일" className="col-12 col-md-6">
-              {formatDateTime(poll.updatedAt)}
+              <RelativeTime date={poll.updatedAt}/>
             </DetailField>
           </div>
         </div>

@@ -81,18 +81,31 @@ describe('useInfiniteScroll', () => {
     expect(observers[1].disconnect).toHaveBeenCalledTimes(1);
   });
 
-  it('로딩 중인 요청을 중복 호출하지 않고 최신 콜백을 사용한다', () => {
+  it('로딩 중에는 관찰하지 않아 중복 호출하지 않고, 끝나면 최신 콜백으로 요청한다', () => {
     const initialLoad = vi.fn();
     const nextLoad = vi.fn();
     const {rerender} = render(<List isLoading onLoadMore={initialLoad}/>);
-    act(() => observers[0].notify(true));
-    expect(initialLoad).not.toHaveBeenCalled();
+    expect(observers).toHaveLength(0);
 
     rerender(<List onLoadMore={nextLoad}/>);
     act(() => observers[0].notify(true));
     expect(initialLoad).not.toHaveBeenCalled();
     expect(nextLoad).toHaveBeenCalledTimes(1);
-    expect(observers).toHaveLength(1);
+  });
+
+  it('불러온 뒤에도 하단이 계속 보이면(목록이 화면보다 짧으면) 다음 페이지를 이어서 요청한다', () => {
+    const onLoadMore = vi.fn();
+    const {rerender} = render(<List onLoadMore={onLoadMore}/>);
+    act(() => observers[0].notify(true));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    // 로딩 시작 → 관찰 해제, 로딩 완료 → 새로 관찰. 새 관찰은 현재 보임 상태를 즉시 알려준다.
+    rerender(<List isLoading onLoadMore={onLoadMore}/>);
+    expect(observers[0].disconnect).toHaveBeenCalled();
+    rerender(<List onLoadMore={onLoadMore}/>);
+    expect(observers).toHaveLength(2);
+    act(() => observers[1].notify(true));
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
   });
 
   it('마지막 페이지에서는 감지를 해제하고 추가 요청을 막는다', () => {

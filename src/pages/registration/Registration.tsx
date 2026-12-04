@@ -7,6 +7,7 @@ import SectionCard from "@/components/common/SectionCard";
 import {getOsPlatformBadgeClass, getOsPlatformDisplayName, getOsPlatformIcon} from '@/utils/display/deviceDisplay';
 import RegistrationModal from "./RegistrationModal";
 import {BossRegistration} from "@/types/registration";
+import RelativeTime from '@/components/common/RelativeTime';
 
 /** 카드에 한 번에 노출하는 카테고리 개수 */
 const VISIBLE_CATEGORIES = 3;
@@ -108,7 +109,7 @@ const RegistrationManagement = () => {
                       <div className="form-summary__row">
                         <span className="form-summary__label">신청일</span>
                         <span className="form-summary__value">
-                          {new Date(reg.createdAt).toLocaleDateString('ko-KR')}
+                          <RelativeTime date={reg.createdAt}/>
                         </span>
                       </div>
                     </div>

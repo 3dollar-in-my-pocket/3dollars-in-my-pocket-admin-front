@@ -1,6 +1,6 @@
 import React from 'react';
 import {StoreMessage} from '@/types/storeMessage';
-import {formatDateTimeKoNoSec as formatDateTime} from '@/utils/dateUtils';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface StoreMessageItemProps {
   message: StoreMessage;
@@ -22,7 +22,7 @@ const StoreMessageItem: React.FC<StoreMessageItemProps> = ({message}) => {
           </div>
           <span className="item-card__desc mt-0 flex-shrink-0">
             <i className="bi bi-clock me-1"/>
-            {formatDateTime(message.createdAt)}
+            <RelativeTime date={message.createdAt}/>
             {isEdited && ' · 수정됨'}
           </span>
         </div>

@@ -5,9 +5,9 @@ import StoreInfoSection from '@/components/StoreInfoSection';
 import {SNS_PLATFORM_LABELS} from '@/constants/snsPost';
 import {SimpleStore} from '@/types/store';
 import {StorePost} from '@/types/storePost';
-import {formatDateTimeKo as formatDateTime} from '@/utils/dateUtils';
 import {getSnsPostLink} from '@/utils/display/storePostDisplay';
 import {getSnsPostPlatform} from '@/utils/validation/snsPostLinkValidation';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface Props {
   show: boolean;
@@ -68,7 +68,7 @@ const SnsPostDetailModal = ({show, onHide, post, onStoreClick}: Props) => {
               )}
             </DetailField>
             <DetailField label="등록일" className="col-12 col-md-6">
-              {formatDateTime(post.createdAt)}
+              <RelativeTime date={post.createdAt}/>
             </DetailField>
           </div>
           {postUrl && <SnsPostEmbed url={postUrl}/>}

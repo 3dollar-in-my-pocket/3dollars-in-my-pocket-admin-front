@@ -48,9 +48,11 @@ const StorePostHistory: React.FC<StorePostHistoryProps> = ({storeId}) => {
         emptyTitle="등록된 소식이 없습니다"
         emptyDescription="아직 가게에서 올린 소식이 없어요."
       >
-        {posts.map((post, index) => (
-          <StorePostItem key={post.postId || index} post={post} onClick={setSelectedPost}/>
-        ))}
+        <div className="d-flex flex-column gap-3">
+          {posts.map((post, index) => (
+            <StorePostItem key={post.postId || index} post={post} onClick={setSelectedPost}/>
+          ))}
+        </div>
       </HistoryPanel>
 
       <StorePostDetailModal

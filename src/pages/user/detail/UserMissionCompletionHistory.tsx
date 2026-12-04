@@ -7,7 +7,7 @@ import ItemCard from '@/components/common/ItemCard';
 import {MISSION_ENUM_NAMES, MissionCompletion, MissionGroup, POINT_REWARD_TYPE} from '@/types/mission';
 import {POINT_TICKET_ENUM_NAME} from '@/types/point';
 import MissionCompletionMeta from './MissionCompletionMeta';
-import {formatDateTimeKo} from '@/utils/dateUtils';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface UserMissionCompletionHistoryProps {
   userId: string;
@@ -124,7 +124,7 @@ const UserMissionCompletionHistory = ({userId, isActive}: UserMissionCompletionH
               />
             </div>
             <span className="flex-shrink-0 small text-body-secondary text-nowrap">
-              {formatDateTimeKo(completedAt)}
+              <RelativeTime date={completedAt}/>
             </span>
           </div>
 

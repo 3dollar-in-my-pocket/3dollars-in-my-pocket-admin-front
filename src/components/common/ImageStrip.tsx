@@ -1,5 +1,6 @@
-import {ReactNode, useEffect, useRef} from 'react';
+import {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
 import clsx from 'clsx';
+import {useImageViewer} from '@/hooks/useImageViewer';
 
 interface ImageStripProps {
   className?: string;
@@ -10,33 +11,44 @@ const DRAG_THRESHOLD = 5;
 
 /**
  * 고정 크기 이미지를 한 줄로 나열하고 가로 스크롤하는 컨테이너.
- * - 마우스 휠(세로)을 가로 스크롤로 변환 (끝에 도달하면 페이지 스크롤로 넘김)
+ * - 좌우 화살표 버튼으로 넘기기 (넘길 내용이 있는 쪽만 표시)
+ * - 세로 휠은 가로채지 않음 (페이지 스크롤·무한 스크롤 유지). 트랙패드 좌우 스와이프, Shift+휠은 기본 동작으로 가로 스크롤
  * - 마우스 드래그로 스크롤
  * - 드래그/스크롤바 조작이 바깥(클릭 가능한 카드)의 클릭으로 전파되지 않도록 차단
+ * - 이미지를 클릭하면 같은 줄의 이미지들을 전체 화면으로 크게 보기
  */
 const ImageStrip = ({className, children}: ImageStripProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const suppressClickRef = useRef(false);
+  const openImageViewer = useImageViewer();
+
+  const [canScroll, setCanScroll] = useState({prev: false, next: false});
+
+  const updateCanScroll = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const next = {prev: el.scrollLeft > 1, next: el.scrollLeft < maxScroll - 1};
+    setCanScroll(prev => (prev.prev === next.prev && prev.next === next.next ? prev : next));
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    updateCanScroll();
+    // 크기 변화(창 크기, 이미지 추가)에 따라 화살표 표시를 갱신합니다.
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCanScroll) : null;
+    observer?.observe(el);
+    Array.from(el.children).forEach(child => observer?.observe(child));
+    return () => observer?.disconnect();
+  }, [children, updateCanScroll]);
 
-    const handleWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      const maxScroll = el.scrollWidth - el.clientWidth;
-      if (maxScroll <= 0) return;
-      const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
-      const atEnd = el.scrollLeft >= maxScroll - 1 && e.deltaY > 0;
-      if (atStart || atEnd) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-    };
-
-    // React onWheel은 passive라 preventDefault 불가 → 직접 등록
-    el.addEventListener('wheel', handleWheel, {passive: false});
-    return () => el.removeEventListener('wheel', handleWheel);
-  }, []);
+  const scrollByPage = (direction: -1 | 1) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({left: direction * el.clientWidth * 0.8, behavior: 'smooth'});
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
@@ -81,15 +93,42 @@ const ImageStrip = ({className, children}: ImageStripProps) => {
     }
   };
 
+  const handleClick = (e: React.MouseEvent) => {
+    const el = ref.current;
+    const clicked = (e.target as HTMLElement).closest('img');
+    if (!el || !clicked || !el.contains(clicked)) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    const imgs = Array.from(el.querySelectorAll('img'));
+    openImageViewer(imgs.map(img => img.getAttribute('src') || ''), imgs.indexOf(clicked));
+  };
+
   return (
-    <div
-      ref={ref}
-      className={clsx('image-strip', className)}
-      onPointerDown={handlePointerDown}
-      onClickCapture={handleClickCapture}
-      onDragStart={(e) => e.preventDefault()}
-    >
-      {children}
+    <div className="image-strip-wrap">
+      <div
+        ref={ref}
+        className={clsx('image-strip', className)}
+        onScroll={updateCanScroll}
+        onPointerDown={handlePointerDown}
+        onClickCapture={handleClickCapture}
+        onClick={handleClick}
+        onDragStart={(e) => e.preventDefault()}
+      >
+        {children}
+      </div>
+      {canScroll.prev && (
+        <button type="button" className="image-strip__nav image-strip__nav--prev" aria-label="이전 항목 보기"
+                onClick={scrollByPage(-1)}>
+          <i className="bi bi-chevron-left"/>
+        </button>
+      )}
+      {canScroll.next && (
+        <button type="button" className="image-strip__nav image-strip__nav--next" aria-label="다음 항목 보기"
+                onClick={scrollByPage(1)}>
+          <i className="bi bi-chevron-right"/>
+        </button>
+      )}
     </div>
   );
 };

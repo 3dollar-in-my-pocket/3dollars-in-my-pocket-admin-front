@@ -45,8 +45,11 @@ export const useInfiniteScroll = ({
   }, [isLoading]);
 
   // 대상이 실제 DOM에 연결된 뒤 생성하므로 늦게 나타나는 요소도 감지합니다.
+  // 로딩이 끝날 때마다 다시 관찰합니다. IntersectionObserver는 보임 "변화"만 알려주므로,
+  // 불러온 뒤에도 감지 요소가 계속 보이면(목록이 화면보다 짧을 때) 추가 로딩이 멈추기 때문입니다.
+  // 새 관찰을 시작하면 현재 보임 상태를 즉시 한 번 알려주므로, 여전히 보이면 다음 페이지를 이어서 불러옵니다.
   useEffect(() => {
-    if (!loadMoreTarget || !hasMore) return;
+    if (!loadMoreTarget || !hasMore || isLoading) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -71,7 +74,7 @@ export const useInfiniteScroll = ({
     return () => {
       observer.disconnect();
     };
-  }, [hasMore, loadMoreTarget, threshold, rootMargin]);
+  }, [hasMore, isLoading, loadMoreTarget, threshold, rootMargin]);
 
   return {
     scrollContainerRef,

@@ -1,14 +1,14 @@
 import StoreStatusBadge from '@/components/common/badges/StoreStatusBadge';
-import StoreTypeBadge from '@/components/common/badges/StoreTypeBadge';
 import {useCallback, useState} from 'react';
 import HistoryPanel from "@/components/common/HistoryPanel";
 import useCursorPagination from "@/hooks/useCursorPagination";
-import {getActivitiesStatusBadgeClass, getActivitiesStatusDisplayName} from '@/utils/display/storeDisplay';
 import {getVisitIconClass, getVisitTypeBatchClass, getVisitTypeDisplayName} from '@/utils/display/visitDisplay';
-
 import {Visit, VisitType} from "@/types/visit";
-import {ActivitiesStatus, SimpleStore} from "@/types/store";
+import {SimpleStore} from "@/types/store";
 import visitApi from "@/api/visitApi";
+import RelativeTime from '@/components/common/RelativeTime';
+import StoreActivityCard from '@/components/store/StoreActivityCard';
+import StoreActivityIcon from '@/components/common/badges/StoreActivityIcon';
 
 interface UserVisitHistoryProps {
   userId: string;
@@ -52,18 +52,6 @@ const UserVisitHistory = ({userId, isActive, onStoreClick}: UserVisitHistoryProp
     setSelectedVisit(null);
   };
 
-  const getActivitiesStatusBadge = (activitiesStatus?: ActivitiesStatus) => {
-    if (!activitiesStatus) return null;
-    // getActivitiesStatusBadgeClass는 'bg-primary' 형태를 반환하므로 subtle 배지 클래스로 변환한다
-    const color = getActivitiesStatusBadgeClass(activitiesStatus).replace('bg-', '');
-    const statusText = getActivitiesStatusDisplayName(activitiesStatus);
-    return (
-      <span className={`badge bg-${color}-subtle text-${color}-emphasis`}>
-        {statusText}
-      </span>
-    );
-  };
-
   const getVisitTypeBadge = (visitType?: VisitType) => {
     if (!visitType) return null;
     // getVisitTypeBatchClass는 'bg-success' 형태를 반환하므로 subtle 배지 클래스로 변환한다
@@ -79,18 +67,6 @@ const UserVisitHistory = ({userId, isActive, onStoreClick}: UserVisitHistoryProp
     );
   };
 
-  const formatVisitDateTime = (dateTimeString?: string): string => {
-    if (!dateTimeString) return '방문 시간 없음';
-    const date = new Date(dateTimeString);
-    return date.toLocaleString('ko-KR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
 
   return (
     <>
@@ -109,84 +85,21 @@ const UserVisitHistory = ({userId, isActive, onStoreClick}: UserVisitHistoryProp
         emptyDescription="아직 방문한 가게가 없습니다."
       >
         {visits.map((visit, index) => (
-          <div
+          <StoreActivityCard
             key={visit.visitId || index}
-            className="item-card item-card--clickable mb-3"
-            role="button"
-            tabIndex={0}
+            store={visit.store ?? null}
+            onStoreClick={onStoreClick || undefined}
             onClick={() => handleVisitClick(visit)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                handleVisitClick(visit);
-              }
-            }}
+            className="mb-3"
+            footer={(
+              <>
+                <span><i className="bi bi-geo-alt me-1"/>방문 인증</span>
+                <RelativeTime date={visit.visitDateTime} fallback="방문 시간 없음"/>
+              </>
+            )}
           >
-            <div className="item-card__body">
-              <div className="d-flex align-items-start justify-content-between gap-2">
-                <div className="flex-grow-1 min-w-0">
-                  <div className="d-flex align-items-center flex-wrap gap-2">
-                    {visit.store && onStoreClick ? (
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 text-decoration-none item-card__name clickable-author"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onStoreClick(visit.store);
-                        }}
-                      >
-                        {visit.store.name || '가게 이름 없음'}
-                        <i className="bi bi-box-arrow-up-right ms-1"/>
-                      </button>
-                    ) : (
-                      <h3 className="item-card__name">{visit.store?.name || '가게 이름 없음'}</h3>
-                    )}
-                    {getVisitTypeBadge(visit.visitType)}
-                  </div>
-                  <p className="item-card__desc">
-                    <i className="bi bi-calendar3 me-1"/>
-                    {formatVisitDateTime(visit.visitDateTime)}
-                  </p>
-                  <p className="item-card__desc">
-                    <i className="bi bi-geo-alt me-1"/>
-                    {visit.store?.address?.fullAddress || '주소 정보 없음'}
-                  </p>
-                </div>
-                <div className="d-flex flex-column align-items-end gap-2 flex-shrink-0">
-                  <StoreTypeBadge storeType={visit.store?.storeType}/>
-                  <button
-                    className="btn btn-sm btn-outline-warning flex-shrink-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleVisitClick(visit);
-                    }}
-                  >
-                    <i className="bi bi-eye me-1"/>
-                    상세보기
-                  </button>
-                </div>
-              </div>
-
-              <div className="d-flex align-items-center flex-wrap gap-2 mt-2">
-                <StoreStatusBadge status={visit.store?.status}/>
-                {getActivitiesStatusBadge(visit.store?.activitiesStatus)}
-                <span className="rating-badge">
-                  <i className="bi bi-star-fill"/>
-                  평점: {visit.store?.rating ? visit.store.rating.toFixed(1) : '0.0'}점
-                </span>
-                {visit.store?.categories?.slice(0, 2).map((category, idx) => (
-                  <span key={idx} className="badge bg-secondary-subtle text-secondary-emphasis">
-                    {category?.name || '카테고리'}
-                  </span>
-                ))}
-                {visit.store?.categories && visit.store.categories.length > 2 && (
-                  <span className="badge bg-secondary-subtle text-secondary-emphasis">
-                    +{visit.store.categories.length - 2}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+            <div>{getVisitTypeBadge(visit.visitType)}</div>
+          </StoreActivityCard>
         ))}
       </HistoryPanel>
 
@@ -214,7 +127,7 @@ const UserVisitHistory = ({userId, isActive, onStoreClick}: UserVisitHistoryProp
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">방문 시간</label>
-                    <p className="form-control-plaintext">{formatVisitDateTime(selectedVisit.visitDateTime)}</p>
+                    <p className="form-control-plaintext"><RelativeTime date={selectedVisit.visitDateTime} fallback="방문 시간 없음"/></p>
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">주소</label>
@@ -241,7 +154,7 @@ const UserVisitHistory = ({userId, isActive, onStoreClick}: UserVisitHistoryProp
                     <label className="form-label fw-bold">가게 상태</label>
                     <div className="d-flex gap-2 flex-wrap">
                       <StoreStatusBadge status={selectedVisit.store?.status}/>
-                      {getActivitiesStatusBadge(selectedVisit.store?.activitiesStatus)}
+                      <StoreActivityIcon activitiesStatus={selectedVisit.store?.activitiesStatus}/>
                     </div>
                   </div>
                   <div className="col-12">

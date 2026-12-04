@@ -1,5 +1,5 @@
-import {useCallback, useState} from 'react';
-import {Badge, Modal} from 'react-bootstrap';
+import {useCallback, useMemo, useState} from 'react';
+import {Modal} from 'react-bootstrap';
 import {toast} from 'react-toastify';
 import storeImageApi from '@/api/storeImageApi';
 import {StoreImage} from '@/types/storeImage';
@@ -14,17 +14,19 @@ import useBulkSelection from '@/hooks/useBulkSelection';
 import DetailField from '@/components/common/DetailField';
 import StoreDetailModal from '@/pages/store/StoreDetailModal';
 import UserDetailModal from '@/pages/user/UserDetailModal';
-
-import {formatDateTimeNumeric as formatDate} from '@/utils/dateUtils';
 import useConfirm from '@/hooks/useConfirm';
-
-/** 카드에 한 번에 노출하는 카테고리 개수 */
-const VISIBLE_CATEGORIES = 3;
+import RelativeTime from '@/components/common/RelativeTime';
+import {useImageViewer} from '@/hooks/useImageViewer';
+import StoreActivityCard, {ActivityCardFooter} from '@/components/store/StoreActivityCard';
+import StoreImageTile from '@/components/store/StoreImageTile';
+import ImageStrip from '@/components/common/ImageStrip';
+import {groupConsecutive} from '@/utils/groupUtils';
 
 /** 이미지 일괄 삭제 API가 한 번에 받을 수 있는 최대 개수 */
 const MAX_BULK_SELECTION = 50;
 
 const StoreImageManage = () => {
+  const openImageViewer = useImageViewer();
   const confirm = useConfirm();
   const [selectedStore, setSelectedStore] = useState<any>(null);
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -110,6 +112,13 @@ const StoreImageManage = () => {
     max: MAX_BULK_SELECTION
   });
   const selectedIds = selection.selectedList;
+  // 같은 유저 × 같은 가게의 연속 이미지를 묶습니다. 가게나 작성자가 없으면 묶지 않습니다.
+  const imageGroups = useMemo(
+    () => groupConsecutive(images, image => (image.store?.storeId && image.writer?.userId
+      ? `${image.store.storeId}-${image.writer.userId}`
+      : `image-${image.imageId}`)),
+    [images]
+  );
 
   const handleBulkDelete = async () => {
     if (!await confirm({
@@ -129,21 +138,6 @@ const StoreImageManage = () => {
       }
     } finally { setIsDeleting(false); }
   };
-
-
-  const getStatusBadgeVariant = (status: string) => {
-    switch (status) {
-      case 'ACTIVE':
-        return 'success';
-      case 'INACTIVE':
-        return 'secondary';
-      case 'DELETED':
-        return 'danger';
-      default:
-        return 'primary';
-    }
-  };
-
 
   return (
     <div>
@@ -185,110 +179,67 @@ const StoreImageManage = () => {
             />
           ) : (
             <div className="row g-3">
-              {images.map((image, index) => (
-                <div key={image.imageId} className="col-12 col-md-6 col-xl-4">
-                  <div
-                    className={`item-card item-card--clickable h-100 ${selection.isSelected(image.imageId) ? 'border border-primary border-2' : ''}`}
-                    onClick={() => handleImageClick(image)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleImageClick(image);
-                      }
-                    }}
-                  >
-                    <div className="store-image">
-                      <img
-                        src={image.url}
-                        alt="가게 이미지"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/placeholder-image.png';
-                        }}
-                      />
-                      <Badge bg={getStatusBadgeVariant(image.status)} className="store-image__status">
-                        {image.status}
-                      </Badge>
-                      <span className="store-image__id">ID {image.imageId}</span>
-                      <button type="button"
-                              className={`btn btn-sm position-absolute top-0 start-0 m-2 store-image__select ${selection.isSelected(image.imageId) ? 'btn-primary' : 'btn-light'}`}
-                              aria-pressed={selection.isSelected(image.imageId)}
-                              aria-label={`이미지 ${image.imageId} ${selection.isSelected(image.imageId) ? '선택 해제' : '선택'}`}
-                              onClick={e => { e.stopPropagation(); selection.toggle(image.imageId, index, e); }}>
-                        <i className={`bi ${selection.isSelected(image.imageId) ? 'bi-check-square-fill' : 'bi-square'} me-1`}/>
-                        {selection.isSelected(image.imageId) ? '선택됨' : '선택'}
-                      </button>
-                    </div>
+              {/* 같은 유저가 같은 가게에 연속으로 올린 이미지는 한 카드로 묶어 가로로 보여줍니다. */}
+              {imageGroups.map(group => {
+                const first = group.entries[0].item;
+                const isSingle = group.entries.length === 1;
+                const renderSelectButton = (image: StoreImage, index: number) => (
+                  <button type="button"
+                          className={`btn btn-sm ${selection.isSelected(image.imageId) ? 'btn-primary' : 'btn-outline-secondary'}`}
+                          aria-pressed={selection.isSelected(image.imageId)}
+                          aria-label={`이미지 ${image.imageId} ${selection.isSelected(image.imageId) ? '선택 해제' : '선택'}`}
+                          onClick={e => { e.stopPropagation(); selection.toggle(image.imageId, index, e); }}>
+                    <i className={`bi ${selection.isSelected(image.imageId) ? 'bi-check-square-fill' : 'bi-square'} me-1`}/>
+                    {selection.isSelected(image.imageId) ? '선택됨' : '선택'}
+                  </button>
+                );
 
-                    <div className="item-card__body">
-                      {image.store ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-link p-0 text-start item-card__name text-decoration-none"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleStoreClick(image.store);
-                            }}
-                          >
-                            <i className="bi bi-shop me-1"/>
-                            {image.store.name}
-                            <i className="bi bi-box-arrow-up-right ms-1 small"/>
-                          </button>
-                          <p className="item-card__desc mb-0">
-                            <i className="bi bi-geo-alt me-1"/>
-                            {image.store.address?.fullAddress || '주소 없음'}
-                          </p>
-                          <div className="form-chips">
-                            <span className="rating-badge">
-                              <i className="bi bi-star-fill"/>
-                              {image.store.rating.toFixed(1)}
-                            </span>
-                            {image.store.categories?.slice(0, VISIBLE_CATEGORIES).map((category: any, idx: number) => (
-                              <span key={idx} className="form-chip">{category.name}</span>
-                            ))}
-                            {image.store.categories?.length > VISIBLE_CATEGORIES && (
-                              <span className="form-chip">
-                                +{image.store.categories.length - VISIBLE_CATEGORIES}
-                              </span>
-                            )}
-                          </div>
-                        </>
-                      ) : (
-                        <p className="item-card__desc mb-0">
-                          <i className="bi bi-shop-window me-1"/>
-                          삭제된 가게
-                        </p>
+                return (
+                  <div key={first.imageId} className="col-12 col-lg-6">
+                    <StoreActivityCard
+                      store={first.store ?? null}
+                      onStoreClick={handleStoreClick}
+                      onClick={isSingle ? () => handleImageClick(first) : undefined}
+                      selected={isSingle && selection.isSelected(first.imageId)}
+                      deleted={isSingle && first.status !== 'ACTIVE'}
+                      deletedLabel="삭제된 이미지"
+                      headerAction={isSingle ? renderSelectButton(first, group.entries[0].index) : undefined}
+                      footer={(
+                        <ActivityCardFooter author={first.writer} authorFallback="탈퇴한 사용자"
+                                            onAuthorClick={handleUserClick} date={first.createdAt}
+                                            dateSuffix={isSingle ? undefined : ` · ${group.entries.length}장`}/>
                       )}
-
-                      <div className="d-flex justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
-                        <div className="small text-secondary">
-                          {image.writer ? (
-                            <button
-                              type="button"
-                              className="btn btn-link btn-sm p-0 align-baseline"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleUserClick(image.writer);
-                              }}
-                            >
-                              <i className="bi bi-person-circle me-1"/>
-                              {image.writer.name}
-                            </button>
-                          ) : (
-                            <span>
-                              <i className="bi bi-person-x me-1"/>
-                              탈퇴한 사용자
-                            </span>
-                          )}
+                    >
+                      {isSingle ? (
+                        <div className="store-image activity-card__image">
+                          <img
+                            src={first.url}
+                            alt="가게 이미지"
+                            loading="lazy"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = '/placeholder-image.png';
+                            }}
+                          />
+                          <span className="store-image__id">ID {first.imageId}</span>
                         </div>
-                        <span className="small text-secondary">{formatDate(image.createdAt)}</span>
-                      </div>
-                    </div>
+                      ) : (
+                        <ImageStrip>
+                          {group.entries.map(({item: image, index}) => (
+                            <StoreImageTile
+                              key={image.imageId}
+                              image={image}
+                              onClick={handleImageClick}
+                              selected={selection.isSelected(image.imageId)}
+                              onToggleSelect={e => selection.toggle(image.imageId, index, e)}
+                              meta={<RelativeTime date={image.createdAt}/>}
+                            />
+                          ))}
+                        </ImageStrip>
+                      )}
+                    </StoreActivityCard>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -362,13 +313,13 @@ const StoreImageManage = () => {
                   <img
                     src={selectedImage.url}
                     alt="가게 이미지"
+                    className="zoomable-image"
+                    title="클릭하면 크게 보기"
+                    onClick={() => openImageViewer([selectedImage.url])}
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = '/placeholder-image.png';
                     }}
                   />
-                  <Badge bg={getStatusBadgeVariant(selectedImage.status)} className="store-image__status">
-                    {selectedImage.status}
-                  </Badge>
                 </div>
               </div>
 
@@ -378,13 +329,13 @@ const StoreImageManage = () => {
                     {selectedImage.imageId}
                   </DetailField>
                   <DetailField label="상태" className="col-6">
-                    <Badge bg={getStatusBadgeVariant(selectedImage.status)}>{selectedImage.status}</Badge>
+                    {selectedImage.status === 'ACTIVE' ? '노출 중' : '삭제됨'}
                   </DetailField>
                   <DetailField label="등록일" className="col-6">
-                    {formatDate(selectedImage.createdAt)}
+                    <RelativeTime date={selectedImage.createdAt}/>
                   </DetailField>
                   <DetailField label="수정일" className="col-6">
-                    {formatDate(selectedImage.updatedAt)}
+                    <RelativeTime date={selectedImage.updatedAt}/>
                   </DetailField>
 
                   <DetailField label="가게" className="col-12">

@@ -3,10 +3,9 @@ import storeApi from '@/api/storeApi';
 import {ActivityAuthor, Writer} from '@/types/domain';
 import {StoreChangeHistory} from '@/types/storeChangeHistory';
 import {getChangeAttributeIcon} from '@/utils/display/storeDisplay';
-
 import HistoryPanel from '@/components/common/HistoryPanel';
 import useCursorPagination from '@/hooks/useCursorPagination';
-import {formatDateTimeShortKo as formatDateTime} from '@/utils/dateUtils';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface StoreContributorHistoryProps {
   storeId: string;
@@ -93,7 +92,7 @@ const StoreContributorHistory = ({storeId, isActive, onAuthorClick}: StoreContri
                 </div>
                 <span className="item-card__desc mt-0 flex-shrink-0">
                   <i className="bi bi-clock me-1"/>
-                  {formatDateTime(history.changedAt)}
+                  <RelativeTime date={history.changedAt}/>
                 </span>
               </div>
 

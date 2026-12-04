@@ -19,8 +19,8 @@ import {
   ExperimentVariantOverride,
   MAX_OVERRIDE_COUNT_PER_EXPERIMENT,
 } from '@/types/experiment';
-import {formatDateTime} from '@/utils/dateUtils';
 import ExperimentOverrideFormModal from './ExperimentOverrideFormModal';
+import RelativeTime from '@/components/common/RelativeTime';
 
 const PAGE_SIZE = 30;
 
@@ -309,7 +309,7 @@ const ExperimentOverrideManagement = () => {
                         <td className="text-body-secondary" style={{wordBreak: 'break-all'}}>
                           {override.memo || '-'}
                         </td>
-                        <td className="small text-body-secondary">{formatDateTime(override.createdAt)}</td>
+                        <td className="small text-body-secondary"><RelativeTime date={override.createdAt}/></td>
                         {canManage && (
                           <td className="text-end text-nowrap">
                             <button

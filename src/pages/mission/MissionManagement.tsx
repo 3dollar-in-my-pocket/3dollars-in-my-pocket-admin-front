@@ -12,9 +12,10 @@ import {usePermission} from '@/hooks/usePermission';
 import {AdminRole} from '@/types/admin';
 import {Mission, MISSION_ENUM_NAMES, MissionGroup, POINT_REWARD_TYPE, UpdateMissionRequest} from '@/types/mission';
 import {POINT_TICKET_ENUM_NAME} from '@/types/point';
-import {formatDateTime} from '@/utils/dateUtils';
 import MissionFormModal from './MissionFormModal';
 import MissionGroupFormModal from './MissionGroupFormModal';
+import RelativeTime from '@/components/common/RelativeTime';
+import {formatDateTime} from '@/utils/dateUtils';
 
 /**
  * 미션 관리
@@ -372,7 +373,7 @@ const MissionManagement = () => {
                     ? <span className="badge text-bg-success">노출</span>
                     : <span className="badge text-bg-secondary">비노출</span>}
                 </td>
-                <td className="small text-body-secondary text-nowrap">{formatDateTime(mission.updatedAt)}</td>
+                <td className="small text-body-secondary text-nowrap"><RelativeTime date={mission.updatedAt}/></td>
                 {canManage && (
                   <td className="text-end">
                     <div className="d-inline-flex gap-1">

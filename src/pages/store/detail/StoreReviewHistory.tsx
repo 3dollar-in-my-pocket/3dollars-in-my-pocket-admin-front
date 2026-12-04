@@ -10,6 +10,7 @@ import {ActivityAuthor} from "@/types/domain";
 import {formatDateTimeShortKo as formatDateTime} from "@/utils/dateUtils";
 import useConfirm from "@/hooks/useConfirm";
 import ImageStrip from '@/components/common/ImageStrip';
+import RelativeTime from '@/components/common/RelativeTime';
 
 interface StoreReviewHistoryProps {
   storeId: string;
@@ -183,7 +184,7 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                 </div>
                 <span className="item-card__desc mt-0 flex-shrink-0">
                   <i className="bi bi-clock me-1"/>
-                  {formatDateTime(review.createdAt)}
+                  <RelativeTime date={review.createdAt}/>
                 </span>
               </div>
 
@@ -213,10 +214,6 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                         src={image.imageUrl}
                         alt={`리뷰 이미지 ${imgIndex + 1}`}
                         loading="lazy"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleReviewClick(review);
-                        }}
                         onError={(e: any) => {
                           e.target.style.visibility = 'hidden';
                         }}
@@ -280,11 +277,11 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">작성일</label>
-                    <p className="form-control-plaintext">{formatDateTime(selectedReview.createdAt)}</p>
+                    <p className="form-control-plaintext"><RelativeTime date={selectedReview.createdAt}/></p>
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-bold">수정일</label>
-                    <p className="form-control-plaintext">{formatDateTime(selectedReview.updatedAt)}</p>
+                    <p className="form-control-plaintext"><RelativeTime date={selectedReview.updatedAt}/></p>
                   </div>
                   <div className="col-12">
                     <label className="form-label fw-bold">리뷰 내용</label>
@@ -304,7 +301,6 @@ const StoreReviewHistory = ({storeId, isActive, onAuthorClick}: StoreReviewHisto
                                   src={image.imageUrl}
                                   alt={`리뷰 이미지 ${index + 1}`}
                                   loading="lazy"
-                                  onClick={() => window.open(image.imageUrl, '_blank')}
                                   onError={(e: any) => {
                                     e.target.style.objectFit = 'contain';
                                   }}

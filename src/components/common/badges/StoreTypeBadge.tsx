@@ -1,6 +1,6 @@
 import React from 'react';
-import {getStoreTypeBadgeClass, getStoreTypeDisplayName, getStoreTypeIcon} from '@/utils/display/storeDisplay';
-import {StoreType} from '@/types/store';
+import {getStoreTypeBadgeClass, getStoreTypeIcon} from '@/utils/display/storeDisplay';
+import {STORE_TYPE, StoreType} from '@/types/store';
 
 export type BadgeSize = 'sm' | 'md' | 'lg';
 
@@ -21,7 +21,7 @@ const SIZE_CLASS: Record<BadgeSize, string> = {
 };
 
 /**
- * 가게 유형(유저 제보 / 사장님) 배지
+ * 가게 유형 배지. 사장님 가게만 "사장님 직영점"으로 표시하고, 유저 제보 가게는 표시하지 않습니다.
  */
 const StoreTypeBadge = ({
                           storeType,
@@ -30,7 +30,7 @@ const StoreTypeBadge = ({
                           className = '',
                           style
                         }: StoreTypeBadgeProps) => {
-  if (!storeType) return null;
+  if (storeType !== STORE_TYPE.BOSS_STORE) return null;
 
   const type = storeType as StoreType;
 
@@ -40,7 +40,7 @@ const StoreTypeBadge = ({
       style={style}
     >
       <i className={`bi ${getStoreTypeIcon(type)} me-1`}></i>
-      {getStoreTypeDisplayName(type)}
+      사장님 직영점
     </span>
   );
 };
