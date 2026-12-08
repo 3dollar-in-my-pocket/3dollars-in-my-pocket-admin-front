@@ -42,6 +42,28 @@ const METADATA_COUNTS: { key: keyof StoreMetadata; label: string; icon: string }
 
 const formatNumber = (value?: number) => (value ?? 0).toLocaleString();
 
+const getLatestActivity = (store: StoreCardStore) => {
+  if (!store.recentReviews || !store.recentImages) return undefined;
+
+  const activities = [
+    {label: '가게 정보 수정', date: store.updatedAt},
+    ...store.recentReviews.map(({createdAt}) => ({label: '리뷰 등록', date: createdAt})),
+    ...store.recentImages.map(({createdAt}) => ({label: '이미지 리뷰 등록', date: createdAt}))
+  ];
+
+  let latestActivity: {label: string; date: string} | undefined;
+  let latestTime = -Infinity;
+  for (const {label, date} of activities) {
+    if (!date) continue;
+    const time = Date.parse(date);
+    if (time > latestTime) {
+      latestTime = time;
+      latestActivity = {label, date};
+    }
+  }
+  return latestActivity;
+};
+
 const StoreCard = <T extends StoreCardStore>({
                                                store,
                                                onClick,
@@ -53,6 +75,7 @@ const StoreCard = <T extends StoreCardStore>({
                                              }: StoreCardProps<T>) => {
   // 활성 가게는 그대로, 삭제·자동 삭제된 가게는 흐리게 처리합니다.
   const isInactive = isDeleted || (Boolean(store.status) && store.status !== STORE_STATUS.ACTIVE);
+  const latestActivity = getLatestActivity(store);
 
   return (
     <div className="col-12 col-md-6 col-xl-4">
@@ -145,7 +168,12 @@ const StoreCard = <T extends StoreCardStore>({
         {store.recentImages && store.recentImages.length > 0 && (
           <ImageStrip className="store-card__thumbs">
             {store.recentImages.map(image => (
-              <img key={image.imageId} src={image.url} alt="가게 최신 이미지" loading="lazy"/>
+              <figure key={image.imageId} className="store-card__thumb">
+                <img src={image.url} alt="가게 최신 이미지" loading="lazy"/>
+                <figcaption className="store-card__thumb-date">
+                  <RelativeTime date={image.createdAt}/> 등록
+                </figcaption>
+              </figure>
             ))}
           </ImageStrip>
         )}
@@ -170,10 +198,19 @@ const StoreCard = <T extends StoreCardStore>({
         )}
 
         <div className="store-card__footer">
-          <span className="item-card__desc mt-0">
-            <i className="bi bi-calendar3 me-1"/>
-            <RelativeTime date={store.createdAt}/> 등록
-          </span>
+          <div className="item-card__desc mt-0">
+            <div>
+              <i className="bi bi-calendar3 me-1" aria-hidden="true"/>
+              <RelativeTime date={store.createdAt}/> 등록
+              {store.updatedAt && <> (<RelativeTime date={store.updatedAt}/> 수정)</>}
+            </div>
+            {latestActivity && (
+              <div className="mt-1">
+                <i className="bi bi-clock me-1" aria-hidden="true"/>
+                최근 활동 · {latestActivity.label} · <RelativeTime date={latestActivity.date}/>
+              </div>
+            )}
+          </div>
           <a
             href={getStoreAppLink(store.storeId)}
             target="_blank"

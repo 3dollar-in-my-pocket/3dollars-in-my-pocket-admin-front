@@ -548,7 +548,22 @@ table.data-table .num {
   margin-top: 0.75rem;
 }
 
+.store-card__thumb {
+  margin: 0;
+}
+
+.store-card__thumb-date {
+  margin-top: 0.25rem;
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .store-card__thumbs img {
+  display: block;
+  width: 100%;
   height: var(--image-strip-size);
   border-radius: 0.5rem;
   background-color: #f1f5f9;
