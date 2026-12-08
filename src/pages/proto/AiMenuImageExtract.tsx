@@ -5,55 +5,27 @@ import SectionCard from '@/components/common/SectionCard';
 import DataTable from '@/components/common/DataTable';
 import EmptyState from '@/components/common/EmptyState';
 import {toast} from 'react-toastify';
-import enumApi from '@/api/enumApi';
+import useEnumOptions from '@/hooks/useEnumOptions';
 import storeMenuApi from '@/api/storeMenuApi';
 import {StoreMenuExtractResponse} from '@/types/storeMenu';
-
-interface EnumOption {
-  key: string;
-  description: string;
-}
-
-const FALLBACK_FOOD_TYPE_OPTIONS: EnumOption[] = [
-  {key: 'TTEOKBOKKI', description: '떡볶이'},
-  {key: 'SUNDAE', description: '순대'},
-  {key: 'FISHCAKE', description: '어묵'},
-  {key: 'ODENG', description: '어묵'},
-  {key: 'BUNGEOPPANG', description: '붕어빵'},
-  {key: 'GUNGOGUMA', description: '군고구마'},
-  {key: 'HOTTEOK', description: '호떡'},
-  {key: 'EGG_BREAD', description: '계란빵'},
-  {key: 'TAKOYAKI', description: '타코야키'},
-  {key: 'TOAST', description: '토스트'},
-  {key: 'WAFFLE', description: '와플'},
-  {key: 'ETC', description: '기타'},
-];
 
 const AiMenuImageExtract = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [menus, setMenus] = useState<StoreMenuExtractResponse[]>([]);
-  const [foodTypeOptions, setFoodTypeOptions] = useState<EnumOption[]>(FALLBACK_FOOD_TYPE_OPTIONS);
+  const {options: foodTypeOptions} = useEnumOptions('FoodType');
   const [isExtracting, setIsExtracting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const foodTypeLabelMap = useMemo(() => {
     return foodTypeOptions.reduce<Record<string, string>>((acc, option) => {
-      acc[option.key] = option.description;
+      acc[option.value] = option.label;
       return acc;
     }, {});
   }, [foodTypeOptions]);
 
   const hasInvalidSuggestion = menus.some(menu => !menu.name.trim() || menu.count === null || menu.price === null);
-
-  useEffect(() => {
-    enumApi.getEnum().then((response) => {
-      if (response?.ok && Array.isArray(response.data?.FoodType)) {
-        setFoodTypeOptions(response.data.FoodType);
-      }
-    });
-  }, []);
 
   useEffect(() => {
     if (!selectedFile) {
@@ -277,8 +249,8 @@ const AiMenuImageExtract = () => {
                               onChange={(event) => updateMenu(index, 'category', event.target.value)}
                             >
                               {foodTypeOptions.map(option => (
-                                <option key={option.key} value={option.key}>
-                                  {option.description} ({option.key})
+                                <option key={option.value} value={option.value}>
+                                  {option.label} ({option.value})
                                 </option>
                               ))}
                               {!foodTypeLabelMap[menu.category] && menu.category && (

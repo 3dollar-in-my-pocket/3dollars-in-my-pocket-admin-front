@@ -1,4 +1,4 @@
-import {FormEvent, useCallback, useEffect, useRef, useState} from 'react';
+import {FormEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Modal} from 'react-bootstrap';
 import {toast} from 'react-toastify';
 import storeApi from '@/api/storeApi';
@@ -11,7 +11,6 @@ import {AdminRole} from '@/types/admin';
 import UserDetailModal from '@/pages/user/UserDetailModal';
 import {
   SimpleStore,
-  STORE_RANKING_TYPES,
   STORE_SEARCH_TYPES,
   STORE_TYPE,
   StoreOverview,
@@ -27,6 +26,8 @@ import FilterCard from '@/components/common/FilterCard';
 import BulkSelectionToolbar from '@/components/common/BulkSelectionToolbar';
 import useBulkSelection from '@/hooks/useBulkSelection';
 import enumApi from '@/api/enumApi';
+import useEnumOptions from '@/hooks/useEnumOptions';
+import {getStoreTypeIcon} from '@/utils/display/storeDisplay';
 
 /** 삭제 처리 후 목록에서 표시하기 위해 클라이언트가 isDeleted를 덧붙입니다. */
 type SearchedStore = (StoreOverview | SimpleStore) & { isDeleted?: boolean };
@@ -42,19 +43,17 @@ const MAX_BULK_SELECTION = 50;
 /** 최신 등록순(RECENT) 또는 전국 랭킹 타입 */
 type SortType = 'RECENT' | StoreRankingType;
 
-const SORT_OPTIONS: { value: SortType; label: string; icon: string }[] = [
-  {value: 'RECENT', label: '최신 등록순', icon: 'bi-clock-history'},
-  {value: STORE_RANKING_TYPES.POPULAR_30D, label: '종합 인기 (30일)', icon: 'bi-trophy'},
-  {value: STORE_RANKING_TYPES.MOST_VIEWED_30D, label: '많이 본 (30일)', icon: 'bi-eye'},
-  {value: STORE_RANKING_TYPES.MOST_VISITED_30D, label: '많이 방문한 (30일)', icon: 'bi-geo-alt'},
-  {value: STORE_RANKING_TYPES.MOST_FAVORITED, label: '구독 많은', icon: 'bi-bookmark-heart'},
-  {value: STORE_RANKING_TYPES.MOST_REVIEWED, label: '리뷰 많은', icon: 'bi-chat-square-text'}
-];
+const RECENT_SORT_OPTION = {value: 'RECENT' as SortType, label: '최신 등록순', icon: 'bi-clock-history'};
 
-const STORE_TYPE_OPTIONS = [
-  {value: STORE_TYPE.USER_STORE, label: '일반 가게', icon: 'bi-people-fill'},
-  {value: STORE_TYPE.BOSS_STORE, label: '사장님 직영점', icon: 'bi-person-badge-fill'}
-];
+/** 랭킹 타입별 아이콘. 서버에 새 타입이 추가되면 기본 아이콘으로 표시합니다. */
+const RANKING_TYPE_ICONS: Record<string, string> = {
+  POPULAR_30D: 'bi-trophy',
+  MOST_VIEWED_30D: 'bi-eye',
+  MOST_VISITED_30D: 'bi-geo-alt',
+  MOST_FAVORITED: 'bi-bookmark-heart',
+  MOST_REVIEWED: 'bi-chat-square-text'
+};
+const DEFAULT_RANKING_ICON = 'bi-bar-chart';
 
 const StoreSearch = () => {
   const [selectedUser, setSelectedUser] = useState(null);
@@ -72,6 +71,16 @@ const StoreSearch = () => {
   const [transferSources, setTransferSources] = useState<TransferSourceStore[]>([]);
   const [showTransfer, setShowTransfer] = useState(false);
   const {hasAccess} = usePermission();
+  const {options: rankingTypeOptions} = useEnumOptions('StoreRankingType');
+  const {options: storeTypeOptions} = useEnumOptions('StoreType');
+  const sortOptions = useMemo(() => [
+    RECENT_SORT_OPTION,
+    ...rankingTypeOptions.map(option => ({
+      value: option.value,
+      label: option.label,
+      icon: RANKING_TYPE_ICONS[option.value] ?? DEFAULT_RANKING_ICON
+    }))
+  ], [rankingTypeOptions]);
 
   const {
     searchQuery,
@@ -276,7 +285,7 @@ const StoreSearch = () => {
             <div className="col-12">
               <span className="form-label d-block">정렬 조건</span>
               <div className="filter-chips">
-                {SORT_OPTIONS.map(option => (
+                {sortOptions.map(option => (
                   <button
                     key={option.value}
                     type="button"
@@ -285,7 +294,7 @@ const StoreSearch = () => {
                     disabled={isSearching}
                     onClick={() => handleSortChange(option.value)}
                   >
-                    <i className={`bi ${option.icon} me-1`}/>
+                    <i className={`bi ${getStoreTypeIcon(option.value as StoreType)} me-1`}/>
                     {option.label}
                   </button>
                 ))}
@@ -360,18 +369,21 @@ const StoreSearch = () => {
                 >
                   전체
                 </button>
-                {STORE_TYPE_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`filter-chip ${selectedStoreTypes.includes(option.value) ? 'filter-chip--active' : ''}`}
-                    disabled={isRankingSort}
-                    onClick={() => handleStoreTypeToggle(option.value)}
-                  >
-                    <i className={`bi ${option.icon} me-1`}/>
-                    {option.label}
-                  </button>
-                ))}
+                {storeTypeOptions.map(({value, label}) => {
+                  const storeType = value as StoreType;
+                  return (
+                    <button
+                      key={storeType}
+                      type="button"
+                      className={`filter-chip ${selectedStoreTypes.includes(storeType) ? 'filter-chip--active' : ''}`}
+                      disabled={isRankingSort}
+                      onClick={() => handleStoreTypeToggle(storeType)}
+                    >
+                      <i className={`bi ${getStoreTypeIcon(storeType)} me-1`}/>
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
           </div>
         </div>

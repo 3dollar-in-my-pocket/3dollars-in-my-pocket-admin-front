@@ -3,10 +3,10 @@ import {Modal} from 'react-bootstrap';
 import {toast} from 'react-toastify';
 import storeCategoryApi from '@/api/storeCategoryApi';
 import enumApi from '@/api/enumApi';
+import useEnumOptions from '@/hooks/useEnumOptions';
 import useImageUpload from '@/hooks/useImageUpload';
 import {
   CreateStoreCategoryRequest,
-  STORE_CATEGORY_CLASSIFICATIONS,
   STORE_CATEGORY_MARKER_FIELDS,
   STORE_CATEGORY_MARKER_GROUPS,
   SAMPLE_CATEGORY_ID,
@@ -75,6 +75,7 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [foodTypeOptions, setFoodTypeOptions] = useState<FoodTypeOption[]>([]);
   const [isFoodTypeLoading, setIsFoodTypeLoading] = useState(false);
+  const {options: classificationOptions} = useEnumOptions('StoreFoodCategoryClassificationType');
   const [isCustomFoodType, setIsCustomFoodType] = useState(false);
   /** FoodType enum 자체를 불러왔는지 여부 (조회 실패와 '전부 등록됨'을 구분하기 위함) */
   const [hasFoodTypeOptions, setHasFoodTypeOptions] = useState(false);
@@ -313,7 +314,7 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
               </Field>
               <Field col="col-md-6" label="분류" required>
                 <select className="form-select" value={form.classificationType} onChange={(e) => setField('classificationType', e.target.value)} disabled={isSubmitting}>
-                  {STORE_CATEGORY_CLASSIFICATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  {classificationOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </Field>
               <Field col="col-md-3" label="뱃지 설정" required>
