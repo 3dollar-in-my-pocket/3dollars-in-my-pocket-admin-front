@@ -9,8 +9,10 @@ import useCursorPagination from '@/hooks/useCursorPagination';
 import useEnumOptions, {useEnumLabels} from '@/hooks/useEnumOptions';
 import {usePermission} from '@/hooks/usePermission';
 import {AdminRole} from '@/types/admin';
-import {POINT_TICKET_ENUM_NAME} from '@/types/point';
+import UserDetailModal from '@/pages/user/UserDetailModal';
+import {POINT_TICKET_ENUM_NAME, PointBalanceUser} from '@/types/point';
 import {POINT_RAFFLE_COST_TYPE, Raffle, RAFFLE_ENUM_NAMES} from '@/types/raffle';
+import RaffleEntriesModal from './RaffleEntriesModal';
 import RaffleFormModal from './RaffleFormModal';
 import RelativeTime from '@/components/common/RelativeTime';
 import {formatDateTime} from '@/utils/dateUtils';
@@ -39,6 +41,7 @@ const getPeriodLabel = (raffle: Raffle) => {
  * 응모 대상은 응모 티켓(RaffleTicket)별로 관리합니다. 선택한 티켓은 URL(?ticket=)에 유지합니다.
  * 조회는 로그인만 필요하고, 등록·수정은 OPERATOR 이상만 가능합니다.
  * 삭제 기능은 없으며, 내리려면 비노출(HIDDEN)로 수정합니다.
+ * 응모 내역(응모권 발급 이력)은 로그인한 관리자 누구나 조회할 수 있습니다.
  */
 const RaffleManagement = () => {
   const ticketEnum = useEnumOptions(RAFFLE_ENUM_NAMES.ticket);
@@ -60,6 +63,8 @@ const RaffleManagement = () => {
 
   const [showForm, setShowForm] = useState(false);
   const [editingRaffleId, setEditingRaffleId] = useState<string | null>(null);
+  const [entriesRaffle, setEntriesRaffle] = useState<Raffle | null>(null);
+  const [selectedUser, setSelectedUser] = useState<PointBalanceUser | null>(null);
 
   const selectTicket = (value: string) => {
     setSearchParams((params) => {
@@ -191,7 +196,7 @@ const RaffleManagement = () => {
               <th className="text-center">상태</th>
               <th className="text-end" title="비동기 집계 표시용 값이라 실제 응모 수보다 작을 수 있습니다">응모 수</th>
               <th>수정일</th>
-              {canManage && <th className="text-end">관리</th>}
+              <th className="text-end">관리</th>
             </tr>
             </thead>
             <tbody>
@@ -238,17 +243,24 @@ const RaffleManagement = () => {
                 </td>
                 <td className="text-end">{raffle.entryCount.toLocaleString()}</td>
                 <td className="small text-body-secondary text-nowrap"><RelativeTime date={raffle.updatedAt}/></td>
-                {canManage && (
-                  <td className="text-end">
+                <td className="text-end text-nowrap">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary"
+                    onClick={() => setEntriesRaffle(raffle)}
+                  >
+                    응모 내역
+                  </button>
+                  {canManage && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline-primary"
+                      className="btn btn-sm btn-outline-primary ms-1"
                       onClick={() => openEdit(raffle.raffleId)}
                     >
                       수정
                     </button>
-                  </td>
-                )}
+                  )}
+                </td>
               </tr>
             ))}
             </tbody>
@@ -280,6 +292,18 @@ const RaffleManagement = () => {
           onSuccess={refresh}
         />
       )}
+
+      <RaffleEntriesModal
+        raffle={entriesRaffle}
+        onHide={() => setEntriesRaffle(null)}
+        onUserClick={setSelectedUser}
+      />
+
+      <UserDetailModal
+        show={!!selectedUser}
+        onHide={() => setSelectedUser(null)}
+        user={selectedUser}
+      />
     </div>
   );
 };

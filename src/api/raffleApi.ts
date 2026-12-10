@@ -1,8 +1,10 @@
 import {apiGet, apiGetPaginated, apiPost, apiPut} from './apiHelpers';
 import {ApiResponse, PaginatedResponse} from '@/types/api';
-import {CreateRaffleRequest, Raffle, UpdateRaffleRequest} from '@/types/raffle';
+import {CreateRaffleRequest, Raffle, RaffleEntry, UpdateRaffleRequest} from '@/types/raffle';
 
-const ticketPath = (ticket: string) => `/v1/raffles/${encodeURIComponent(ticket)}`;
+const ticketPath = (ticket: string) => `/v1/raffle-ticket/${encodeURIComponent(ticket)}`;
+const rafflePath = (ticket: string, raffleId: string) =>
+  `${ticketPath(ticket)}/raffle/${encodeURIComponent(raffleId)}`;
 
 /**
  * 응모 관리 API
@@ -17,17 +19,17 @@ const raffleApi = {
     cursor: string | null = null,
     size?: number
   ): Promise<ApiResponse<PaginatedResponse<Raffle>>> => {
-    return apiGetPaginated<Raffle>(ticketPath(ticket), {cursor, size});
+    return apiGetPaginated<Raffle>(`${ticketPath(ticket)}/raffles`, {cursor, size});
   },
 
   /** 응모 대상 단건 조회 (모든 상태) */
   getRaffle: async (ticket: string, raffleId: string): Promise<ApiResponse<Raffle>> => {
-    return apiGet<Raffle>(`${ticketPath(ticket)}/${encodeURIComponent(raffleId)}`);
+    return apiGet<Raffle>(rafflePath(ticket, raffleId));
   },
 
   /** 응모 대상 등록. 등록 직후 상태는 항상 ACTIVE이며, 기간 역전은 400 invalid_date_range_order */
   createRaffle: async (ticket: string, data: CreateRaffleRequest): Promise<ApiResponse<Raffle>> => {
-    return apiPost<Raffle>(ticketPath(ticket), data);
+    return apiPost<Raffle>(`${ticketPath(ticket)}/raffle`, data);
   },
 
   /** 응모 대상 수정 (상태·선택 필드 포함 전체 교체) */
@@ -36,7 +38,17 @@ const raffleApi = {
     raffleId: string,
     data: UpdateRaffleRequest
   ): Promise<ApiResponse<Raffle>> => {
-    return apiPut<Raffle>(`${ticketPath(ticket)}/${encodeURIComponent(raffleId)}`, data);
+    return apiPut<Raffle>(rafflePath(ticket, raffleId), data);
+  },
+
+  /** 응모권 발급 이력 조회 (발급 최신순 고정, size 1~30 기본 20). 페이지를 넘기는 동안 size를 바꾸지 않습니다. */
+  getRaffleEntries: async (
+    ticket: string,
+    raffleId: string,
+    cursor: string | null = null,
+    size?: number
+  ): Promise<ApiResponse<PaginatedResponse<RaffleEntry>>> => {
+    return apiGetPaginated<RaffleEntry>(`${rafflePath(ticket, raffleId)}/entries`, {cursor, size});
   },
 };
 
