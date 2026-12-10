@@ -4,6 +4,7 @@ import StoreEditForm from './detail/StoreEditForm';
 import SalesTypeBadge from '@/components/common/badges/SalesTypeBadge';
 import StoreStatusBadge from '@/components/common/badges/StoreStatusBadge';
 import DetailField from '@/components/common/DetailField';
+import StoreBusinessHours from '@/components/store/StoreBusinessHours';
 import EmptyState from '@/components/common/EmptyState';
 import {WRITER_TYPE} from '@/types/common';
 import {StoreDetail, StoreFoodCategory} from '@/types/store';
@@ -86,29 +87,6 @@ const StoreBasicInfoTab = ({
       hour: '2-digit',
       minute: '2-digit'
     });
-  };
-
-  const formatAppearanceDays = (days?: string[]) => {
-    if (!days || days.length === 0) return <span className="text-body-tertiary">정보 없음</span>;
-
-    const allDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-    const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
-
-    return (
-      <div className="d-flex flex-wrap gap-1">
-        {allDays.map((day, index) => {
-          const isActive = days.includes(day);
-          return (
-            <span
-              key={day}
-              className={`badge ${isActive ? 'bg-primary-subtle text-primary-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'}`}
-            >
-              {dayNames[index]}
-            </span>
-          );
-        })}
-      </div>
-    );
   };
 
   const getPaymentMethodDisplayName = (method: string) => {
@@ -324,8 +302,8 @@ const StoreBasicInfoTab = ({
           <DetailField label="마지막 수정일" className="col-12 col-md-6">
             <RelativeTime date={storeDetail?.updatedAt || store.updatedAt}/>
           </DetailField>
-          <DetailField label="영업 요일" className="col-12">
-            {formatAppearanceDays(storeDetail?.appearanceDays || store.appearanceDays)}
+          <DetailField label="영업 시간" className="col-12">
+            <StoreBusinessHours appearanceDays={storeDetail?.appearanceDays}/>
           </DetailField>
           <DetailField label="결제 방법" className="col-12">
             {formatPaymentMethods(storeDetail?.paymentMethods || store.paymentMethods)}

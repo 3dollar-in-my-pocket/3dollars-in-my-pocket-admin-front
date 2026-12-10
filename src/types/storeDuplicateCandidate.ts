@@ -1,5 +1,4 @@
-import {SimpleStore, StoreFoodCategory, StoreMenu, StoreOpeningHours} from './store';
-import {DayOfTheWeek} from './advertisement';
+import {SimpleStore, StoreAppearanceDay, StoreFoodCategory, StoreMenu} from './store';
 
 export const STORE_DUPLICATE_CANDIDATE_STATUS = {
   PENDING: 'PENDING',
@@ -17,15 +16,6 @@ export interface CandidateStoreImage {
   createdAt: string;
 }
 
-/** StoreAppearanceDayResponse — 요일별 영업 정보 */
-export interface CandidateStoreAppearanceDay {
-  dayOfTheWeek: DayOfTheWeek;
-  /** HH:mm:ss. 없으면 null */
-  openingHours: { startTime: string; endTime: string } | null;
-  extra: string | null;
-  locationDescription: string | null;
-}
-
 /**
  * CandidateStore — 어느 쪽을 남길지 판단하기 위한 가게 정보 + 데이터 규모
  * 개수는 집계 카운터 값이라 상세 화면과 순간적으로 다를 수 있습니다.
@@ -35,9 +25,7 @@ export interface CandidateStore {
   /** 가게 메뉴 전체 (등록 순서). 비활성 카테고리의 메뉴는 제외 */
   menus: StoreMenu[];
   /** 요일별 영업 정보 (월~일 정렬). 7일 고정이 아니므로 dayOfTheWeek로 매칭합니다. */
-  appearanceDays: CandidateStoreAppearanceDay[];
-  /** 공통 영업 시간 (HH:mm:ss). 없으면 null */
-  openingHours: StoreOpeningHours | null;
+  appearanceDays: StoreAppearanceDay[];
   reviewCount: number;
   subscriberCount: number;
   /** 전체 이미지 수. recentImages는 활성 이미지만 담아 이 값이 0보다 커도 비어 있을 수 있음 */

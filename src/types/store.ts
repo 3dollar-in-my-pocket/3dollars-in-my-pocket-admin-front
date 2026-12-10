@@ -2,6 +2,7 @@
 import {Address, Location, Writer} from './domain';
 import type {StoreImage} from './storeImage';
 import type {Review} from './review';
+import type {DayOfTheWeek} from './advertisement';
 
 // Store status types (using common STATUS constants)
 export const STORE_STATUS = {
@@ -180,11 +181,18 @@ export interface StoreOpen {
   isOpening: boolean;
 }
 
-/** StoreOpeningHoursResponse */
-export interface StoreOpeningHours {
-  startTime?: string;
-  endTime?: string;
-  extra?: string;
+/**
+ * StoreAppearanceDayResponse — 요일별 출몰 정보
+ * startTime/endTime은 각각 null일 수 있고(유저 제보 가게), endTime < startTime이면 익일까지 이어지는 야간 영업입니다.
+ */
+export interface StoreAppearanceDay {
+  dayOfTheWeek: DayOfTheWeek;
+  /** HH:mm. 없으면 null */
+  startTime: string | null;
+  /** HH:mm. 없으면 null */
+  endTime: string | null;
+  extra: string | null;
+  locationDescription: string | null;
 }
 
 /** StoreMenuResponse */
@@ -241,7 +249,8 @@ export interface StoreDetail {
   rating: number;
   address: Address;
   categories: StoreFoodCategory[];
-  appearanceDays: string[];
+  /** 요일별 출몰 정보 (월~일 정렬). 출몰 요일이 없으면 빈 배열 */
+  appearanceDays: StoreAppearanceDay[];
   paymentMethods: string[];
   menus: StoreMenu[];
   status: StoreStatus;
@@ -250,7 +259,6 @@ export interface StoreDetail {
   owner?: Writer;
   salesType?: StoreSalesType;
   location?: Location;
-  openingHours?: StoreOpeningHours;
   openStatus?: StoreOpen;
   metadata?: StoreMetadata;
   createdAt?: string;
