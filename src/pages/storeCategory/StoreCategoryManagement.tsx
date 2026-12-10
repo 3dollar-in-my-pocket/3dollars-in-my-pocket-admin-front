@@ -83,6 +83,15 @@ const StoreCategoryManagement = () => {
     }
   };
 
+  const getCategoryName = (categoryId: string) =>
+    categories.find((item) => item.categoryId === categoryId)?.name ?? categoryId;
+
+  /** 통합 대상 카테고리 키 → 그 카테고리로 통합된 카테고리 이름 목록 */
+  const mergedNamesByTarget = categories.reduce<Record<string, string[]>>((acc, item) => {
+    if (item.mergedCategoryType) (acc[item.mergedCategoryType] ??= []).push(item.name);
+    return acc;
+  }, {});
+
   // 분류별로 카테고리 그룹화
   const groupedCategories = categories.reduce((acc, category) => {
     const type = category.classification.type;
@@ -310,6 +319,20 @@ const StoreCategoryManagement = () => {
                           <span className="item-card__desc">순서 {category.displayOrder}</span>
                         )}
                       </div>
+                      {category.mergedCategoryType && (
+                        <div className="item-card__desc text-truncate mt-1"
+                             title={`${getCategoryName(category.mergedCategoryType)}(으)로 통합`}>
+                          <i className="bi bi-arrow-return-right me-1"/>
+                          {getCategoryName(category.mergedCategoryType)} 통합
+                        </div>
+                      )}
+                      {mergedNamesByTarget[category.categoryId] && (
+                        <div className="item-card__desc text-truncate mt-1"
+                             title={`${mergedNamesByTarget[category.categoryId].join(', ')} 포함`}>
+                          <i className="bi bi-diagram-2 me-1"/>
+                          {mergedNamesByTarget[category.categoryId].join(', ')} 포함
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -415,6 +438,14 @@ const StoreCategoryManagement = () => {
                 <DetailField label="뱃지 설정" className="col-6 col-md-4">
                   {selectedCategory.metaType === 'NEW' ? 'NEW' : '없음'}
                 </DetailField>
+                <DetailField label="통합 대상" className="col-12 col-md-6" placeholder="통합하지 않음">
+                  {selectedCategory.mergedCategoryType
+                    ? `${getCategoryName(selectedCategory.mergedCategoryType)} (${selectedCategory.mergedCategoryType})`
+                    : null}
+                </DetailField>
+                <DetailField label="이 카테고리로 통합된 카테고리" className="col-12 col-md-6" placeholder="없음">
+                  {mergedNamesByTarget[selectedCategory.categoryId]?.join(', ') ?? null}
+                </DetailField>
               </div>
             </div>
 
@@ -471,8 +502,10 @@ const StoreCategoryManagement = () => {
       <StoreCategoryFormModal
         show={showForm}
         category={editingCategory}
+        categories={categories}
         onHide={() => setShowForm(false)}
         onSuccess={fetchCategories}
+        onRefresh={fetchCategories}
       />
 
       <Modal

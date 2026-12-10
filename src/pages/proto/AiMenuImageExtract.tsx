@@ -5,8 +5,9 @@ import SectionCard from '@/components/common/SectionCard';
 import DataTable from '@/components/common/DataTable';
 import EmptyState from '@/components/common/EmptyState';
 import {toast} from 'react-toastify';
-import useEnumOptions from '@/hooks/useEnumOptions';
 import storeMenuApi from '@/api/storeMenuApi';
+import storeCategoryApi from '@/api/storeCategoryApi';
+import {StoreCategory} from '@/types/storeCategory';
 import {StoreMenuExtractResponse} from '@/types/storeMenu';
 
 const AiMenuImageExtract = () => {
@@ -14,16 +15,18 @@ const AiMenuImageExtract = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [menus, setMenus] = useState<StoreMenuExtractResponse[]>([]);
-  const {options: foodTypeOptions} = useEnumOptions('FoodType');
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [isExtracting, setIsExtracting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const foodTypeLabelMap = useMemo(() => {
-    return foodTypeOptions.reduce<Record<string, string>>((acc, option) => {
-      acc[option.value] = option.label;
-      return acc;
-    }, {});
-  }, [foodTypeOptions]);
+  const categoryIds = useMemo(() => new Set(categories.map(category => category.categoryId)), [categories]);
+
+  // 메뉴 카테고리 선택지는 어드민에 등록된 카테고리 목록 기준으로 표시한다.
+  useEffect(() => {
+    storeCategoryApi.getAllStoreCategories().then(response => {
+      if (response.ok) setCategories(response.data?.contents || []);
+    });
+  }, []);
 
   const hasInvalidSuggestion = menus.some(menu => !menu.name.trim() || menu.count === null || menu.price === null);
 
@@ -245,15 +248,15 @@ const AiMenuImageExtract = () => {
                           </td>
                           <td>
                             <Form.Select
-                              value={menu.category || 'ETC'}
+                              value={menu.category}
                               onChange={(event) => updateMenu(index, 'category', event.target.value)}
                             >
-                              {foodTypeOptions.map(option => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label} ({option.value})
+                              {categories.map(category => (
+                                <option key={category.categoryId} value={category.categoryId}>
+                                  {category.name} ({category.categoryId})
                                 </option>
                               ))}
-                              {!foodTypeLabelMap[menu.category] && menu.category && (
+                              {!categoryIds.has(menu.category) && menu.category && (
                                 <option value={menu.category}>{menu.category}</option>
                               )}
                             </Form.Select>
