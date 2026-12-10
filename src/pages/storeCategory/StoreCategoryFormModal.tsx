@@ -1,8 +1,7 @@
-import {FormEvent, useEffect, useState} from 'react';
+import {FormEvent, useEffect, useMemo, useState} from 'react';
 import {Modal} from 'react-bootstrap';
 import {toast} from 'react-toastify';
 import storeCategoryApi from '@/api/storeCategoryApi';
-import enumApi from '@/api/enumApi';
 import useEnumOptions from '@/hooks/useEnumOptions';
 import useImageUpload from '@/hooks/useImageUpload';
 import {
@@ -10,6 +9,8 @@ import {
   STORE_CATEGORY_MARKER_FIELDS,
   STORE_CATEGORY_MARKER_GROUPS,
   SAMPLE_CATEGORY_ID,
+  STORE_CATEGORY_ERROR,
+  STORE_CATEGORY_TYPE_PATTERN,
   StoreCategory,
   StoreCategoryClassificationType,
   StoreCategoryMarkerField,
@@ -26,6 +27,8 @@ type MarkerField = StoreCategoryMarkerField;
 type ImageField = MarkerField | 'imageUrl' | 'disableImageUrl';
 type FormData = Record<MarkerField, string> & {
   categoryType: string;
+  /** 통합 대상 카테고리 키. 빈 문자열이면 통합하지 않음 */
+  mergedCategoryType: string;
   name: string;
   description: string;
   imageUrl: string;
@@ -36,7 +39,7 @@ type FormData = Record<MarkerField, string> & {
 };
 
 const emptyForm = (): FormData => ({
-  categoryType: '', name: '', description: '', imageUrl: '', disableImageUrl: '',
+  categoryType: '', mergedCategoryType: '', name: '', description: '', imageUrl: '', disableImageUrl: '',
   defaultMarkerImageFocusedUrl: '', defaultMarkerImageUnfocusedUrl: '',
   recentlyActivityMarkerImageFocusedUrl: '', recentlyActivityMarkerImageUnfocusedUrl: '',
   hasIssuableCouponMarkerImageFocusedUrl: '', hasIssuableCouponMarkerImageUnfocusedUrl: '',
@@ -47,6 +50,7 @@ const emptyForm = (): FormData => ({
 const fromCategory = (category: StoreCategory): FormData => ({
   ...emptyForm(),
   categoryType: category.categoryId,
+  mergedCategoryType: category.mergedCategoryType ?? '',
   name: category.name,
   description: category.description,
   imageUrl: category.imageUrl,
@@ -60,29 +64,40 @@ const fromCategory = (category: StoreCategory): FormData => ({
 interface Props {
   show: boolean;
   category: StoreCategory | null;
+  /** 어드민에 등록된 전체 카테고리 (중복 검증, 통합 대상 선택, 에셋 예시에 사용) */
+  categories: StoreCategory[];
   onHide: () => void;
   onSuccess: () => void;
+  /** 카테고리 목록 재조회 (대상 카테고리가 없다는 응답을 받았을 때) */
+  onRefresh: () => void;
 }
 
-interface FoodTypeOption {
-  key: string;
-  description: string;
-}
-
-const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
+const StoreCategoryFormModal = ({show, category, categories, onHide, onSuccess, onRefresh}: Props) => {
   const [form, setForm] = useState<FormData>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [foodTypeOptions, setFoodTypeOptions] = useState<FoodTypeOption[]>([]);
-  const [isFoodTypeLoading, setIsFoodTypeLoading] = useState(false);
   const {options: classificationOptions} = useEnumOptions('StoreFoodCategoryClassificationType');
-  const [isCustomFoodType, setIsCustomFoodType] = useState(false);
-  /** FoodType enum 자체를 불러왔는지 여부 (조회 실패와 '전부 등록됨'을 구분하기 위함) */
-  const [hasFoodTypeOptions, setHasFoodTypeOptions] = useState(false);
-  /** 이미 등록된 카테고리 타입 (직접 입력 시 중복 검증용) */
-  const [registeredTypes, setRegisteredTypes] = useState<Set<string>>(() => new Set());
-  const [sampleCategory, setSampleCategory] = useState<StoreCategory | null>(null);
   const isEdit = !!category;
+
+  const sampleCategory = useMemo(
+    () => categories.find((item) => item.categoryId === SAMPLE_CATEGORY_ID) ?? null,
+    [categories]
+  );
+  const selfType = category?.categoryId ?? form.categoryType.trim().toUpperCase();
+  /** 이 카테고리로 통합된 카테고리들. 있으면 이 카테고리는 다른 곳으로 통합할 수 없다 (통합은 1단계만 가능). */
+  const mergedIntoSelf = useMemo(
+    () => (isEdit ? categories.filter((item) => item.mergedCategoryType === selfType) : []),
+    [categories, isEdit, selfType]
+  );
+  /** 통합 대상 후보: 자기 자신과 이미 다른 카테고리로 통합된 카테고리는 제외 */
+  const mergeTargetOptions = useMemo(
+    () => categories.filter((item) => item.categoryId !== selfType && !item.mergedCategoryType),
+    [categories, selfType]
+  );
+  const categoryNameMap = useMemo(
+    () => Object.fromEntries(categories.map((item) => [item.categoryId, item.name])),
+    [categories]
+  );
 
   const {handleFileChange, uploadingField: uploadingFieldRaw} = useImageUpload({
     imageType: 'STORE_IMAGE',
@@ -99,51 +114,7 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
     if (show) {
       setForm(category ? fromCategory(category) : emptyForm());
       setErrors({});
-      setIsCustomFoodType(false);
-      setHasFoodTypeOptions(false);
-      setFoodTypeOptions([]);
-      setRegisteredTypes(new Set());
-      setSampleCategory(null);
     }
-  }, [show, category]);
-
-  // 등록 시 FoodType 목록과 기존 카테고리 목록을 함께 불러온다.
-  // - 이미 카테고리로 등록된 FoodType은 선택지에서 제외한다.
-  // - 기준 카테고리(붕어빵) 에셋은 각 이미지 필드의 참고용 썸네일로 사용한다.
-  useEffect(() => {
-    if (!show || category) return;
-    let cancelled = false;
-    setIsFoodTypeLoading(true);
-    Promise.all([enumApi.getEnum(), storeCategoryApi.getAllStoreCategories()]).then(
-      ([enumResponse, categoryResponse]) => {
-        if (cancelled) return;
-
-        const registeredCategories = categoryResponse?.ok ? (categoryResponse.data?.contents || []) : [];
-        setSampleCategory(registeredCategories.find((item) => item.categoryId === SAMPLE_CATEGORY_ID) ?? null);
-
-        const allOptions = enumResponse?.ok && Array.isArray(enumResponse.data?.FoodType)
-          ? enumResponse.data.FoodType as FoodTypeOption[]
-          : [];
-        const registered = new Set(registeredCategories.map((item) => item.categoryId));
-        const options = allOptions.filter((option) => !registered.has(option.key));
-        setRegisteredTypes(registered);
-
-        setFoodTypeOptions(options);
-        setHasFoodTypeOptions(allOptions.length > 0);
-        if (options.length === 0) {
-          setIsCustomFoodType(true);
-          return;
-        }
-        setForm((current) => ({
-          ...current,
-          categoryType: current.categoryType || options[0].key,
-          name: current.name || options[0].description
-        }));
-      }
-    ).finally(() => {
-      if (!cancelled) setIsFoodTypeLoading(false);
-    });
-    return () => { cancelled = true; };
   }, [show, category]);
 
   const setField = (name: keyof FormData, value: string) => {
@@ -154,10 +125,17 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
   const validate = () => {
     const next: Record<string, string> = {};
     const categoryType = form.categoryType.trim().toUpperCase();
-    if (!categoryType) {
-      next.categoryType = 'FoodType enum 이름을 입력해주세요.';
-    } else if (!isEdit && registeredTypes.has(categoryType)) {
-      next.categoryType = '이미 등록된 카테고리입니다.';
+    if (!isEdit) {
+      if (!categoryType) {
+        next.categoryType = '카테고리 키를 입력해주세요.';
+      } else if (!STORE_CATEGORY_TYPE_PATTERN.test(categoryType)) {
+        next.categoryType = '영문 대문자로 시작하고 영문 대문자·숫자·_만 사용해 30자 이내로 입력해주세요.';
+      } else if (categories.some((item) => item.categoryId === categoryType)) {
+        next.categoryType = '이미 등록된 카테고리 키입니다.';
+      }
+    }
+    if (form.mergedCategoryType && form.mergedCategoryType === categoryType) {
+      next.mergedCategoryType = '자기 자신으로 통합할 수 없습니다.';
     }
     if (!form.name.trim()) next.name = '카테고리명을 입력해주세요.';
     if (form.name.trim().length > 50) next.name = '카테고리명은 50자 이하여야 합니다.';
@@ -184,6 +162,7 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
 
   const buildValues = (): CreateStoreCategoryRequest => ({
     categoryType: form.categoryType.trim().toUpperCase(),
+    mergedCategoryType: form.mergedCategoryType || null,
     name: form.name.trim(),
     description: form.description.trim(),
     imageUrl: form.imageUrl.trim(),
@@ -193,6 +172,17 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
     metaType: form.metaType,
     displayOrder: form.displayOrder.trim() === '' ? null : Number(form.displayOrder),
   });
+
+  // 서버 메시지 토스트는 공통 인터셉터가 띄우므로, 여기서는 에러 코드별 후속 처리만 한다.
+  const handleFailure = (error?: string | null, message?: string) => {
+    if (error === STORE_CATEGORY_ERROR.INVALID_MERGE) {
+      // 통합 규칙 위반: 통합 대상을 다시 고르도록 해당 필드에 사유를 표시한다.
+      setErrors((current) => ({...current, mergedCategoryType: message || '통합할 수 없는 카테고리입니다.'}));
+    } else if (error === STORE_CATEGORY_ERROR.NOT_EXISTS) {
+      // 수정 대상이나 통합 대상이 사라졌다: 최신 목록으로 갱신한다.
+      onRefresh();
+    }
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -211,11 +201,17 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
           return;
         }
         const response = await storeCategoryApi.updateStoreCategory(category.categoryId, update);
-        if (!response.ok) return;
+        if (!response.ok) {
+          handleFailure(response.error, response.message);
+          return;
+        }
         toast.success('가게 카테고리가 수정되었습니다.');
       } else {
         const response = await storeCategoryApi.createStoreCategory(values);
-        if (!response.ok) return;
+        if (!response.ok) {
+          handleFailure(response.error, response.message);
+          return;
+        }
         toast.success('가게 카테고리가 등록되었습니다.');
       }
       onSuccess();
@@ -245,57 +241,23 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
               기본 정보
             </h3>
             <div className="row g-3">
-              <Field col="col-md-6" label="카테고리 타입" required error={errors.categoryType}>
+              <Field col="col-md-6" label="카테고리 키" required error={errors.categoryType}>
                 {isEdit ? (
-                  <input className="form-control" value={form.categoryType} disabled/>
+                  <input className="form-control font-monospace" value={form.categoryType} disabled/>
                 ) : (
                   <>
-                    <select
-                      className="form-select"
-                      value={isCustomFoodType ? '__CUSTOM__' : form.categoryType}
-                      disabled={isSubmitting || isFoodTypeLoading}
-                      onChange={(e) => {
-                        if (e.target.value === '__CUSTOM__') {
-                          setIsCustomFoodType(true);
-                          setField('categoryType', '');
-                          return;
-                        }
-                        const selected = foodTypeOptions.find((option) => option.key === e.target.value);
-                        setIsCustomFoodType(false);
-                        setForm((current) => ({
-                          ...current,
-                          categoryType: e.target.value,
-                          name: selected?.description || current.name
-                        }));
-                        setErrors((current) => ({...current, categoryType: '', name: ''}));
-                      }}
-                    >
-                      {isFoodTypeLoading && <option value="">불러오는 중...</option>}
-                      {foodTypeOptions.map((option) => (
-                        <option key={option.key} value={option.key}>{option.description}</option>
-                      ))}
-                      <option value="__CUSTOM__">직접 입력</option>
-                    </select>
-                    {isCustomFoodType && (
-                      <input
-                        className={`form-control mt-2 ${errors.categoryType ? 'is-invalid' : ''}`}
-                        value={form.categoryType}
-                        onChange={(e) => setField('categoryType', e.target.value)}
-                        placeholder="FoodType enum 이름 (예: BUNGEOPPANG)"
-                        disabled={isSubmitting}
-                        autoFocus
-                      />
-                    )}
-                    {!isFoodTypeLoading && foodTypeOptions.length === 0 && (
-                      <div className="form-text text-warning">
-                        {hasFoodTypeOptions
-                          ? '등록 가능한 FoodType이 없습니다. 모든 FoodType이 이미 카테고리로 등록되어 있습니다.'
-                          : 'FoodType 목록을 불러오지 못해 직접 입력으로 전환되었습니다.'}
-                      </div>
-                    )}
-                    {!isFoodTypeLoading && !isCustomFoodType && foodTypeOptions.length > 0 && (
-                      <div className="form-text">이미 등록된 카테고리는 선택지에서 제외됩니다.</div>
-                    )}
+                    <input
+                      className={`form-control font-monospace ${errors.categoryType ? 'is-invalid' : ''}`}
+                      value={form.categoryType}
+                      onChange={(e) => setField('categoryType', e.target.value.toUpperCase())}
+                      placeholder="예: CHURROS"
+                      maxLength={30}
+                      disabled={isSubmitting}
+                      autoFocus
+                    />
+                    <div className="form-text">
+                      영문 대문자로 시작, 영문 대문자·숫자·_ 30자 이내. <strong>등록 후 변경할 수 없습니다.</strong>
+                    </div>
                   </>
                 )}
               </Field>
@@ -325,6 +287,34 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
               <Field col="col-md-3" label="표시 순서" error={errors.displayOrder}>
                 <input type="number" step="any" className={`form-control ${errors.displayOrder ? 'is-invalid' : ''}`} value={form.displayOrder}
                        onChange={(e) => setField('displayOrder', e.target.value)} placeholder="미노출" disabled={isSubmitting}/>
+              </Field>
+              <Field label="통합 대상" error={errors.mergedCategoryType}>
+                <select
+                  className={`form-select ${errors.mergedCategoryType ? 'is-invalid' : ''}`}
+                  value={form.mergedCategoryType}
+                  onChange={(e) => setField('mergedCategoryType', e.target.value)}
+                  disabled={isSubmitting || mergedIntoSelf.length > 0}
+                >
+                  <option value="">통합하지 않음</option>
+                  {mergeTargetOptions.map((option) => (
+                    <option key={option.categoryId} value={option.categoryId}>
+                      {option.name} ({option.categoryId})
+                    </option>
+                  ))}
+                  {form.mergedCategoryType && !mergeTargetOptions.some((option) => option.categoryId === form.mergedCategoryType) && (
+                    <option value={form.mergedCategoryType}>
+                      {categoryNameMap[form.mergedCategoryType] ?? form.mergedCategoryType} ({form.mergedCategoryType})
+                    </option>
+                  )}
+                </select>
+                {mergedIntoSelf.length > 0 ? (
+                  <div className="form-text text-warning">
+                    {mergedIntoSelf.map((item) => item.name).join(', ')} 카테고리가 이 카테고리로 통합되어 있어 다른 카테고리로 통합할 수 없습니다.
+                    먼저 해당 통합을 해제해주세요.
+                  </div>
+                ) : (
+                  <div className="form-text">통합 대상 카테고리 조회 시 함께 포함됩니다.</div>
+                )}
               </Field>
             </div>
           </div>
@@ -400,6 +390,7 @@ const StoreCategoryFormModal = ({show, category, onHide, onSuccess}: Props) => {
 };
 
 const buildComparable = (category: StoreCategory): Record<string, unknown> => ({
+  mergedCategoryType: category.mergedCategoryType ?? null,
   name: category.name,
   description: category.description,
   imageUrl: category.imageUrl,

@@ -14,7 +14,10 @@ export type StoreCategoryMetaType = 'DEFAULT' | 'NEW';
  * 가게 카테고리
  */
 export interface StoreCategory {
+  /** 카테고리 키 (요청의 categoryType과 같은 값) */
   categoryId: string;
+  /** 통합 대상 카테고리 키. null이면 통합하지 않음 */
+  mergedCategoryType: string | null;
   name: string;
   description: string;
   imageUrl: string;
@@ -35,6 +38,7 @@ export interface StoreCategory {
 
 export interface CreateStoreCategoryRequest {
   categoryType: string;
+  mergedCategoryType: string | null;
   name: string;
   description: string;
   imageUrl: string;
@@ -52,7 +56,17 @@ export interface CreateStoreCategoryRequest {
   displayOrder: number | null;
 }
 
+/** PATCH 부분 수정: 필드 생략 = 유지, null = 값 비움 (mergedCategoryType: null = 통합 해제) */
 export type UpdateStoreCategoryRequest = Partial<Omit<CreateStoreCategoryRequest, 'categoryType'>>;
+
+/** 카테고리 키 형식: 영문 대문자로 시작, 영문 대문자·숫자·_ 30자 이내 */
+export const STORE_CATEGORY_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{0,29}$/;
+
+/** 카테고리 API 에러 코드 */
+export const STORE_CATEGORY_ERROR = {
+  INVALID_MERGE: 'invalid_store_food_category_merge',
+  NOT_EXISTS: 'not_exists_store_food_category',
+} as const;
 
 /**
  * 가게 카테고리 응답
