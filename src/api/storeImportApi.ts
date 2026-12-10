@@ -10,7 +10,7 @@ const buildImportFormData = (storesFile: File, menusFile: File): FormData => {
 
 const storeImportApi = {
   downloadSample: () => apiGetBlob(
-    '/v1/stores/upload/sample-files',
+    '/v1/stores/upload/sample-file',
     {timeout: 120000, accept: 'application/zip'}
   ),
 

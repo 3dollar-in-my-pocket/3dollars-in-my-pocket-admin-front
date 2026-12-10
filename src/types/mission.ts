@@ -95,7 +95,7 @@ export interface CreateMissionRequest extends UpdateMissionRequest {
 }
 
 /**
- * 유저 미션 완료 이력 (GET /v1/mission-groups/{missionGroupCode}/users/{userId}/mission-completions)
+ * 유저 미션 완료 이력 (GET /v1/mission-group/{missionGroupCode}/user/{userId}/mission-completions)
  * 지정한 그룹의 이력만 조회하므로 missionGroup은 항상 있습니다. 미션을 찾지 못하면 mission만 null이며 missionId는 항상 있습니다.
  */
 export interface MissionCompletion {

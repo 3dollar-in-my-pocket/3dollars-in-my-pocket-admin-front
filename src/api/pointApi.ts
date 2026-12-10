@@ -21,7 +21,7 @@ const pointApi = {
     sortBy: PointBalanceSortBy = 'BALANCE_DESC'
   ): Promise<ApiResponse<PaginatedResponse<UserPointBalanceItem>>> => {
     return apiGetPaginated<UserPointBalanceItem>(
-      `/v1/points/${encodeURIComponent(ticket)}/users`,
+      `/v1/point-ticket/${encodeURIComponent(ticket)}/users`,
       {cursor, size},
       {sortBy}
     );
@@ -29,7 +29,7 @@ const pointApi = {
 
   /** 유저의 티켓별 포인트 잔액 조회. 존재하지 않는 유저도 balance=0으로 응답합니다. */
   getUserPoint: async (userId: string, ticket: string): Promise<ApiResponse<UserPointBalance>> => {
-    return apiGet<UserPointBalance>(`/v1/user/${userId}/points/${encodeURIComponent(ticket)}`);
+    return apiGet<UserPointBalance>(`/v1/point-ticket/${encodeURIComponent(ticket)}/user/${userId}/points`);
   },
 
   /** 유저의 티켓별 포인트 내역 조회 (size 1~30). 다음 페이지도 첫 페이지와 같은 sortBy로 요청해야 합니다. */
@@ -41,7 +41,7 @@ const pointApi = {
     sortBy: PointHistorySortBy = 'LATEST'
   ): Promise<ApiResponse<PaginatedResponse<PointHistory>>> => {
     return apiGetPaginated<PointHistory>(
-      `/v1/user/${userId}/points/${encodeURIComponent(ticket)}/histories`,
+      `/v1/point-ticket/${encodeURIComponent(ticket)}/user/${userId}/histories`,
       {cursor, size},
       {sortBy}
     );
@@ -58,7 +58,7 @@ const pointApi = {
     pointHistoryId: string
   ): Promise<ApiResponse<PointHistory>> => {
     return apiPost<PointHistory>(
-      `/v1/user/${userId}/points/${encodeURIComponent(ticket)}/histories/${encodeURIComponent(pointHistoryId)}/revoke`
+      `/v1/point-ticket/${encodeURIComponent(ticket)}/user/${userId}/history/${encodeURIComponent(pointHistoryId)}/revoke`
     );
   },
 };

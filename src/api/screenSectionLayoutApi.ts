@@ -20,7 +20,7 @@ export default {
     screenType: ScreenType
   ): Promise<ApiResponse<ContentListResponse<SectionTypeMeta>>> => {
     return apiGet<ContentListResponse<SectionTypeMeta>>(
-      `/v1/application/${encodeURIComponent(application)}/screen/${encodeURIComponent(screenType)}/sectionType`
+      `/v1/application/${encodeURIComponent(application)}/screen/${encodeURIComponent(screenType)}/section-types`
     );
   },
 

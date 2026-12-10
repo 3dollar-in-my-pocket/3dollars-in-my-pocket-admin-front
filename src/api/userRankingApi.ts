@@ -7,7 +7,7 @@ export default {
    */
   getUserRankings: async (request: UserRankingRequest): Promise<UserRankingResponse> => {
     return apiGetPaginated<UserRankingItem>(
-      `/v1/user-rankings/${request.userRankingType}`,
+      `/v1/user-ranking/${request.userRankingType}/rankings`,
       {cursor: request.cursor, size: request.size}
     );
   }
