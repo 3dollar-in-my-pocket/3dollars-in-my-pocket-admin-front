@@ -18,20 +18,11 @@ export interface MenuGroup {
 
 export const menuGroups: MenuGroup[] = [
   {
-    title: "유저 관리",
+    title: "유저 & 사장님 관리",
     icon: "bi-people-fill",
-    description: "유저 정보를 조회하고 닉네임·랭킹을 관리합니다",
+    description: "유저 정보를 조회하고 사장님 가입 신청을 관리합니다",
     items: [
       {path: "/manage/user-search", label: "유저 검색", icon: "bi-search", allowedRoles: [AdminRole.OPERATOR]},
-      {path: "/manage/tool/random-name", label: "유저 랜덤 닉네임 관리", icon: "bi-person-badge"},
-      {path: "/manage/user-ranking", label: "유저 랭킹 관리", icon: "bi-trophy-fill"},
-    ],
-  },
-  {
-    title: "사장님 관리",
-    icon: "bi-person-badge-fill",
-    description: "사장님 가입 신청을 관리합니다",
-    items: [
       {
         path: "/manage/registration",
         label: "사장님 가입 신청 관리",
@@ -43,7 +34,7 @@ export const menuGroups: MenuGroup[] = [
   {
     title: "가게 관리",
     icon: "bi-shop",
-    description: "등록된 가게 정보와 카테고리·리뷰·쿠폰·신고를 관리합니다",
+    description: "등록된 가게 정보와 리뷰·쿠폰·신고·AI 보정을 관리합니다",
     items: [
       {
         path: "/manage/store-search",
@@ -64,15 +55,31 @@ export const menuGroups: MenuGroup[] = [
         allowedRoles: [AdminRole.OPERATOR]
       },
       {
-        path: "/manage/store-marker",
-        label: "가게 지도 핀 관리",
-        icon: "bi-geo-alt-fill",
-        allowedRoles: [AdminRole.OPERATOR]
+        path: "/manage/store-info-ai-correction",
+        label: "가게 정보 AI 보정",
+        icon: "bi-stars",
+        allowedRoles: [AdminRole.OPERATOR, AdminRole.VIEWER]
       },
       {
         path: "/manage/store-file-upload",
         label: "가게 일괄 등록",
         icon: "bi-file-earmark-arrow-up",
+        allowedRoles: [AdminRole.OPERATOR]
+      },
+    ],
+  },
+  {
+    title: "콘텐츠 관리",
+    icon: "bi-megaphone-fill",
+    description: "광고, 메달, FAQ, 가게 지도 핀·카테고리 등 콘텐츠를 관리합니다",
+    items: [
+      {path: "/manage/advertisement", label: "광고 관리", icon: "bi-bullseye", allowedRoles: [AdminRole.OPERATOR]},
+      {path: "/manage/medal", label: "메달 관리", icon: "bi-award-fill", allowedRoles: [AdminRole.OPERATOR]},
+      {path: "/manage/faq", label: "FAQ 관리", icon: "bi-question-circle-fill", allowedRoles: [AdminRole.OPERATOR]},
+      {
+        path: "/manage/store-marker",
+        label: "가게 지도 핀 관리",
+        icon: "bi-geo-alt-fill",
         allowedRoles: [AdminRole.OPERATOR]
       },
       {
@@ -81,16 +88,6 @@ export const menuGroups: MenuGroup[] = [
         icon: "bi-grid-3x3-gap",
         allowedRoles: [AdminRole.OPERATOR]
       },
-    ],
-  },
-  {
-    title: "콘텐츠",
-    icon: "bi-megaphone-fill",
-    description: "광고, 메달, FAQ 등 콘텐츠를 관리합니다",
-    items: [
-      {path: "/manage/advertisement", label: "광고 관리", icon: "bi-bullseye", allowedRoles: [AdminRole.OPERATOR]},
-      {path: "/manage/medal", label: "메달 관리", icon: "bi-award-fill", allowedRoles: [AdminRole.OPERATOR]},
-      {path: "/manage/faq", label: "FAQ 관리", icon: "bi-question-circle-fill", allowedRoles: [AdminRole.OPERATOR]},
     ]
   },
   {
@@ -183,8 +180,9 @@ export const menuGroups: MenuGroup[] = [
   {
     title: "기타",
     icon: "bi-link-45deg",
-    description: "서비스 통계와 관련 외부 링크를 확인합니다",
+    description: "서비스 통계, 외부 링크, 유저 랜덤 닉네임을 관리합니다",
     items: [
+      {path: "/manage/tool/random-name", label: "유저 랜덤 닉네임 관리", icon: "bi-person-badge"},
       {
         path: "/info/statistics",
         label: "통계",

@@ -220,3 +220,12 @@ export const getLabelIcon = (label: string): string => {
       return 'bi-tag-fill';
   }
 };
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: '현금',
+  CARD: '카드',
+  TRANSFER: '계좌이체',
+  PAY: '간편결제',
+};
+
+export const getPaymentMethodDisplayName = (method: string): string => PAYMENT_METHOD_LABELS[method] || method;

@@ -4236,3 +4236,228 @@ button.review-thumb--zoomable {
 .activity-card__image {
   border-radius: 0.5rem;
 }
+
+/* ---------- 가게 정보 AI 보정 ---------- */
+.aic-list,
+.aic-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aic-list {
+  gap: 1rem;
+}
+
+.aic-items {
+  gap: 0.5rem;
+}
+
+.aic-card {
+  border: 1px solid var(--page-border);
+  border-radius: var(--page-radius);
+  background-color: #fff;
+  transition: opacity 0.15s ease;
+}
+
+.aic-card--processing {
+  opacity: 0.7;
+}
+
+.aic-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--page-border-soft);
+}
+
+.aic-card__store {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0f172a;
+  font-weight: 700;
+  text-align: left;
+}
+
+.aic-card__store .bi {
+  color: var(--page-text-subtle);
+  font-size: 0.75rem;
+}
+
+.aic-card__store:hover {
+  text-decoration: underline;
+}
+
+.aic-card__store--missing {
+  color: var(--page-text-subtle);
+  font-weight: 600;
+}
+
+.aic-card__id {
+  color: var(--page-text-subtle);
+  font-size: 0.75rem;
+}
+
+.aic-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  color: var(--page-text-subtle);
+  font-size: 0.75rem;
+}
+
+.aic-card__body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+@media (min-width: 992px) {
+  .aic-card__body {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  }
+}
+
+.aic-card__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.aic-card__label {
+  color: var(--page-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.aic-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--page-border-soft);
+  background-color: #f8fafc;
+  border-radius: 0 0 var(--page-radius) var(--page-radius);
+}
+
+.aic-empty {
+  color: var(--page-text-subtle);
+  font-size: 0.8125rem;
+}
+
+.aic-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.aic-images .review-thumb {
+  position: relative;
+}
+
+.aic-images__id {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0 0.25rem;
+  background-color: rgba(15, 23, 42, 0.6);
+  color: #fff;
+  font-size: 0.625rem;
+  text-align: center;
+}
+
+.aic-images__deleted {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #f1f5f9;
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+}
+
+.aic-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--page-border);
+  border-radius: 10px;
+}
+
+.aic-item--rejected {
+  background-color: #fef2f2;
+}
+
+.aic-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.aic-item__attr {
+  font-weight: 700;
+}
+
+.aic-item__confidence {
+  color: var(--page-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.aic-item__diff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.aic-item__arrow {
+  color: var(--page-text-subtle);
+}
+
+.aic-value {
+  padding: 0.125rem 0.5rem;
+  border-radius: 6px;
+  word-break: break-all;
+}
+
+.aic-value--before {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.aic-value--after {
+  background-color: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.aic-value--none {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.aic-item__reason {
+  color: #b91c1c;
+  font-size: 0.75rem;
+}
+
+.aic-item__evidence {
+  color: var(--page-text-subtle);
+  font-size: 0.6875rem;
+}

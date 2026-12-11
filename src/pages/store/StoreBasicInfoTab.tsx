@@ -9,9 +9,7 @@ import EmptyState from '@/components/common/EmptyState';
 import {WRITER_TYPE} from '@/types/common';
 import {StoreDetail, StoreFoodCategory} from '@/types/store';
 import {Writer} from '@/types/domain';
-import {
-  getCategoryIcon
-} from '@/utils/display/storeDisplay';
+import {getCategoryIcon, getPaymentMethodDisplayName} from '@/utils/display/storeDisplay';
 import {getWriterTypeBadgeClass} from '@/utils/display/writerDisplay';
 import {formatCount, formatRating} from '@/utils/formatUtils';
 import RelativeTime from '@/components/common/RelativeTime';
@@ -87,16 +85,6 @@ const StoreBasicInfoTab = ({
       hour: '2-digit',
       minute: '2-digit'
     });
-  };
-
-  const getPaymentMethodDisplayName = (method: string) => {
-    const methodMap: Record<string, string> = {
-      'CASH': '현금',
-      'CARD': '카드',
-      'TRANSFER': '계좌이체',
-      'PAY': '간편결제'
-    };
-    return methodMap[method] || method;
   };
 
   const formatPaymentMethods = (methods?: string[]) => {
