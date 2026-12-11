@@ -20,13 +20,13 @@ export interface PointBalanceUser {
   updatedAt?: string | null;
 }
 
-/** 포인트 티켓의 유저 잔액 목록 항목 (GET /v1/points/{ticket}/users) */
+/** 포인트 티켓의 유저 잔액 목록 항목 (GET /v1/point-ticket/{pointTicket}/users) */
 export interface UserPointBalanceItem {
   user: PointBalanceUser;
   balance: number;
 }
 
-/** 포인트 잔액 (GET /v1/user/{userId}/points/{ticket}) */
+/** 포인트 잔액 (GET /v1/point-ticket/{pointTicket}/user/{userId}/points) */
 export interface UserPointBalance {
   balance: number;
 }
@@ -65,7 +65,7 @@ export interface RaffleEnteredPointSource {
  */
 export type PointHistorySource = MissionCompletedPointSource | RaffleEnteredPointSource | { reason: string };
 
-/** 포인트 내역 (GET /v1/user/{userId}/points/{ticket}/histories). ID 필드는 문자열입니다. */
+/** 포인트 내역 (GET /v1/point-ticket/{pointTicket}/user/{userId}/histories). ID 필드는 문자열입니다. */
 export interface PointHistory {
   pointHistoryId: string;
   /** 포인트 티켓 (PointTicket) */

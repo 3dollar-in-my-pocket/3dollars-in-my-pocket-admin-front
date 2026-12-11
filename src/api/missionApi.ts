@@ -10,7 +10,7 @@ import {
   UpdateMissionRequest,
 } from '@/types/mission';
 
-const groupPath = (groupCode: string) => `/v1/mission-groups/${encodeURIComponent(groupCode)}`;
+const groupPath = (groupCode: string) => `/v1/mission-group/${encodeURIComponent(groupCode)}`;
 
 /**
  * 미션 관리 API
@@ -31,7 +31,7 @@ const missionApi = {
 
   /** 미션 그룹 등록 */
   createMissionGroup: async (data: CreateMissionGroupRequest): Promise<ApiResponse<MissionGroup>> => {
-    return apiPost<MissionGroup>('/v1/mission-groups', data);
+    return apiPost<MissionGroup>('/v1/mission-group', data);
   },
 
   /** 미션 그룹 수정 (이름·유효 기간 전체 교체, code 변경 불가) */
@@ -49,12 +49,12 @@ const missionApi = {
 
   /** 미션 단건 조회. 다른 그룹의 미션이면 404 not_exists_mission */
   getMission: async (groupCode: string, missionId: string): Promise<ApiResponse<Mission>> => {
-    return apiGet<Mission>(`${groupPath(groupCode)}/missions/${missionId}`);
+    return apiGet<Mission>(`${groupPath(groupCode)}/mission/${missionId}`);
   },
 
   /** 미션 등록 */
   createMission: async (groupCode: string, data: CreateMissionRequest): Promise<ApiResponse<Mission>> => {
-    return apiPost<Mission>(`${groupPath(groupCode)}/missions`, data);
+    return apiPost<Mission>(`${groupPath(groupCode)}/mission`, data);
   },
 
   /** 미션 수정 (전체 교체 — 변경하지 않는 필드도 현재 값을 그대로 보내야 합니다) */
@@ -63,7 +63,7 @@ const missionApi = {
     missionId: string,
     data: UpdateMissionRequest
   ): Promise<ApiResponse<Mission>> => {
-    return apiPut<Mission>(`${groupPath(groupCode)}/missions/${missionId}`, data);
+    return apiPut<Mission>(`${groupPath(groupCode)}/mission/${missionId}`, data);
   },
 
   /** 유저의 그룹별 미션 완료 이력 조회 (최신순, size 1~30). 없는 그룹 코드는 404 not_exists_mission_group */
@@ -74,7 +74,7 @@ const missionApi = {
     size?: number
   ): Promise<ApiResponse<PaginatedResponse<MissionCompletion>>> => {
     return apiGetPaginated<MissionCompletion>(
-      `${groupPath(groupCode)}/users/${userId}/mission-completions`,
+      `${groupPath(groupCode)}/user/${userId}/mission-completions`,
       {cursor, size}
     );
   },

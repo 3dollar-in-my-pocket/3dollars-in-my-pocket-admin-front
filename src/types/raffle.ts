@@ -1,4 +1,5 @@
 import {Image} from './domain';
+import {PointBalanceUser} from './point';
 
 /**
  * 응모 enum 값과 표시명은 서버 enum API(/v1/enums)에서 내려받습니다.
@@ -77,4 +78,26 @@ export type CreateRaffleRequest = RaffleRequestBase;
 /** 수정은 전체 교체(PUT)이며 마지막 저장이 이깁니다. 선택 필드를 생략하면 null로 지워지므로 항상 모두 보냅니다. */
 export interface UpdateRaffleRequest extends RaffleRequestBase {
   status: string;
+}
+
+/**
+ * 응모권 소유자 계정 타입 표시명.
+ * ownerType은 서버 enum API에 없어 고정 매핑하며, 알 수 없는 값은 원문 그대로 표시합니다.
+ */
+export const RAFFLE_ENTRY_OWNER_TYPE_LABELS: Record<string, string> = {
+  USER_ACCOUNT: '유저',
+  BOSS_ACCOUNT: '사장님',
+};
+
+/**
+ * 응모권 발급 이력 (RaffleEntryResponse)
+ * user는 ownerType=USER_ACCOUNT일 때만 존재합니다. 탈퇴 유저는 user.userId가 null이며 상세로 이동할 수 없습니다.
+ */
+export interface RaffleEntry {
+  entryId: string;
+  ownerType: string;
+  ownerId: string;
+  user?: PointBalanceUser | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }

@@ -17,13 +17,13 @@ export default {
   },
 
   createStoreCategory: async (data: CreateStoreCategoryRequest): Promise<ApiResponse<StoreCategory>> => {
-    return apiPost<StoreCategory>('/v1/store-categories', data);
+    return apiPost<StoreCategory>('/v1/store-category', data);
   },
 
   updateStoreCategory: async (
     categoryType: string,
     data: UpdateStoreCategoryRequest
   ): Promise<ApiResponse<StoreCategory>> => {
-    return apiPatch<StoreCategory>(`/v1/store-categories/${encodeURIComponent(categoryType)}`, data);
+    return apiPatch<StoreCategory>(`/v1/store-category/${encodeURIComponent(categoryType)}`, data);
   },
 };
