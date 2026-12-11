@@ -4363,6 +4363,15 @@ button.review-thumb--zoomable {
 
 .aic-images .review-thumb {
   position: relative;
+  width: 128px;
+  height: 128px;
+}
+
+@media (max-width: 576px) {
+  .aic-images .review-thumb {
+    width: 96px;
+    height: 96px;
+  }
 }
 
 .aic-images__id {
@@ -4373,7 +4382,7 @@ button.review-thumb--zoomable {
   padding: 0 0.25rem;
   background-color: rgba(15, 23, 42, 0.6);
   color: #fff;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
