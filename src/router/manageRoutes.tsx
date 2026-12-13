@@ -16,6 +16,7 @@ const UserSearch = lazy(() => import("../pages/user/UserSearch"));
 const StoreSearchManagement = lazy(() => import("../pages/store/StoreSearchManagement"));
 const SimilarStoreSearch = lazy(() => import("../pages/store/SimilarStoreSearch"));
 const StoreDuplicateCandidateManagement = lazy(() => import("../pages/store/StoreDuplicateCandidateManagement"));
+const StoreInfoAiCorrectionManagement = lazy(() => import("../pages/store/StoreInfoAiCorrectionManagement"));
 const StoreCategoryManagement = lazy(() => import("../pages/storeCategory/StoreCategoryManagement"));
 const CacheTool = lazy(() => import("../pages/tool/CacheTool"));
 const FileUploadTool = lazy(() => import("../pages/tool/FileUploadTool"));
@@ -136,6 +137,10 @@ const manageRoutes = {
       )
     },
     {
+      path: '/manage/store-info-ai-correction',
+      element: <PrivateRouter><StoreInfoAiCorrectionManagement/></PrivateRouter>
+    },
+    {
       path: '/manage/proto/similar-store',
       element: <PrivateRouter><SimilarStoreSearch/></PrivateRouter>
     },
@@ -191,7 +196,22 @@ const manageRoutes = {
     },
     {
       path: '/manage/tool/random-name',
-      element: <PrivateRouter><RandomNameTool/></PrivateRouter>
+      element: (
+        <PrivateRouter>
+          <PermissionGuard
+            allowedRoles={[AdminRole.OWNER]}
+            fallback={
+              <div className="container-fluid py-5 text-center text-muted">
+                <i className="bi bi-lock-fill fs-1 d-block mb-3"></i>
+                <h4 className="fw-bold">접근 권한이 없습니다</h4>
+                <p className="mb-0">유저 랜덤 닉네임 관리는 오너만 접근할 수 있습니다.</p>
+              </div>
+            }
+          >
+            <RandomNameTool/>
+          </PermissionGuard>
+        </PrivateRouter>
+      )
     },
     {
       path: '/manage/admin',
