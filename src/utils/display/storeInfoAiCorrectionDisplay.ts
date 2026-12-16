@@ -11,7 +11,11 @@ import {
   STORE_INFO_AI_CORRECTION_DECISION,
   STORE_INFO_AI_CORRECTION_STATUS,
   StoreInfoAiCorrectionDecision,
-  StoreInfoAiCorrectionStatus
+  StoreInfoAiCorrectionMenuValue,
+  StoreInfoAiCorrectionOpeningDayValue,
+  StoreInfoAiCorrectionPaymentMethodValue,
+  StoreInfoAiCorrectionStatus,
+  StoreInfoAiCorrectionValue
 } from '@/types/storeInfoAiCorrection';
 
 export const CORRECTION_STATUS_FALLBACK_LABELS: Record<StoreInfoAiCorrectionStatus, string> = {
@@ -47,7 +51,7 @@ export const CORRECTION_DECISION_BADGE: Record<StoreInfoAiCorrectionDecision, { 
 
 export const formatConfidence = (confidence: number): string => `${Math.round(confidence * 100)}%`;
 
-const formatMenu = (value: Record<string, any>): string => {
+const formatMenu = (value: StoreInfoAiCorrectionMenuValue): string => {
   const name = value.name || '메뉴명 없음';
   const category = value.category ? ` (${value.category})` : '';
   const price = value.price != null
@@ -56,44 +60,37 @@ const formatMenu = (value: Record<string, any>): string => {
   return `${name}${category}${price}`;
 };
 
-const formatOpeningDay = (value: Record<string, any>): string => {
+const formatOpeningDay = (value: StoreInfoAiCorrectionOpeningDayValue): string => {
   const day = DAYS_OF_WEEK.find(({key}) => key === value.dayOfTheWeek);
-  const dayLabel = day ? `${day.label}요일` : value.dayOfTheWeek ?? '요일 정보 없음';
-  const hours = value.openingHours;
-  if (!hours) return `${dayLabel} (영업 시간 정보 없음)`;
-  return `${dayLabel} ${hours.startTime ?? '?'}~${hours.endTime ?? '?'}`;
+  const dayLabel = day ? `${day.label}요일` : value.dayOfTheWeek || '요일 정보 없음';
+  // 시각(HH:mm)은 null이거나 키가 생략될 수 있습니다.
+  if (!value.startTime && !value.endTime) return `${dayLabel} (영업 시간 정보 없음)`;
+  return `${dayLabel} ${value.startTime || '?'}~${value.endTime || '?'}`;
 };
 
+const KNOWN_ATTRIBUTE_TYPES: string[] = Object.values(STORE_ATTRIBUTE_TYPE);
+
+/** 화면에서 before/after 값 객체를 해석할 수 있는 보정 대상 속성인지 */
+export const isKnownAttributeType = (attributeType: string): boolean =>
+  KNOWN_ATTRIBUTE_TYPES.includes(attributeType);
+
 /**
- * 보정 항목의 before/after(JSON 문자열)를 읽기 쉬운 문구로 바꿉니다.
- * 값이 없으면 null. 거절된 항목이나 해석할 수 없는 값은 원문 그대로 보여줍니다.
+ * 보정 항목의 before/after 값 객체를 읽기 쉬운 문구로 바꿉니다.
+ * 값이 없거나, 알 수 없는 attributeType이면 에러 없이 null을 돌려줍니다.
  */
-export const formatCorrectionValue = (
-  attributeType: string,
-  raw: string | null,
-  decision: StoreInfoAiCorrectionDecision
-): string | null => {
-  if (raw == null) return null;
-  // 거절된 항목의 after는 AI 원본 형태라 구조가 다를 수 있습니다.
-  if (decision === STORE_INFO_AI_CORRECTION_DECISION.REJECTED) return raw;
+export const formatCorrectionValue = (value: StoreInfoAiCorrectionValue | null | undefined): string | null => {
+  if (!value || typeof value !== 'object') return null;
 
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return raw;
-  }
-  if (!value || typeof value !== 'object') return raw;
-
-  const record = value as Record<string, any>;
-  switch (attributeType) {
+  switch (value.attributeType) {
     case STORE_ATTRIBUTE_TYPE.MENU:
-      return formatMenu(record);
+      return formatMenu(value as StoreInfoAiCorrectionMenuValue);
     case STORE_ATTRIBUTE_TYPE.OPENING_DAY:
-      return formatOpeningDay(record);
-    case STORE_ATTRIBUTE_TYPE.PAYMENT_METHOD:
-      return record.paymentMethodType ? getPaymentMethodDisplayName(record.paymentMethodType) : raw;
+      return formatOpeningDay(value as StoreInfoAiCorrectionOpeningDayValue);
+    case STORE_ATTRIBUTE_TYPE.PAYMENT_METHOD: {
+      const {paymentMethodType} = value as StoreInfoAiCorrectionPaymentMethodValue;
+      return paymentMethodType ? getPaymentMethodDisplayName(paymentMethodType) : null;
+    }
     default:
-      return raw;
+      return null;
   }
 };

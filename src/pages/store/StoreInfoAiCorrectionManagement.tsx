@@ -32,7 +32,8 @@ import {
   CORRECTION_STATUS_BADGE_CLASS,
   CORRECTION_STATUS_FALLBACK_LABELS,
   formatConfidence,
-  formatCorrectionValue
+  formatCorrectionValue,
+  isKnownAttributeType
 } from '@/utils/display/storeInfoAiCorrectionDisplay';
 import StoreDetailModal from './StoreDetailModal';
 
@@ -82,9 +83,48 @@ interface CorrectionItemRowProps {
   labelOf: (enumName: string, value: string, fallback?: string) => string;
 }
 
+const CorrectionItemDiff = ({item}: { item: StoreInfoAiCorrectionItem }) => {
+  const isRejected = item.decision === STORE_INFO_AI_CORRECTION_DECISION.REJECTED;
+  // 알 수 없는 속성의 값 객체는 에러 없이 무시합니다. (거절 항목의 AI 원본 제안은 그대로 보여줌)
+  const known = isKnownAttributeType(item.attributeType);
+  const before = known ? formatCorrectionValue(item.before) : null;
+  const after = known ? formatCorrectionValue(item.after) : null;
+
+  if (!known && !isRejected) return null;
+
+  const beforeNode = known && (
+    <span className={`aic-value aic-value--before ${before == null ? 'aic-value--none' : ''}`}>
+      {before ?? '값 없음'}
+    </span>
+  );
+
+  if (isRejected) {
+    // 거절 항목은 반영 대상이 아니라 after가 항상 null이므로, AI가 제안한 원문을 파싱 없이 보여줍니다.
+    return (
+      <div className="aic-item__diff">
+        {beforeNode}
+        {beforeNode && <i className="bi bi-arrow-right aic-item__arrow" aria-label="AI 제안"/>}
+        {item.rawSuggestion ? (
+          <code className="aic-value aic-value--raw" title="AI 원본 제안">{item.rawSuggestion}</code>
+        ) : (
+          <span className="aic-value aic-value--before aic-value--none">AI 원본 제안 없음</span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="aic-item__diff">
+      {beforeNode}
+      <i className="bi bi-arrow-right aic-item__arrow" aria-label="변경"/>
+      <span className={`aic-value aic-value--after ${after == null ? 'aic-value--none' : ''}`}>
+        {after ?? '값 삭제'}
+      </span>
+    </div>
+  );
+};
+
 const CorrectionItemRow = ({item, labelOf}: CorrectionItemRowProps) => {
-  const before = formatCorrectionValue(item.attributeType, item.before, item.decision);
-  const after = formatCorrectionValue(item.attributeType, item.after, item.decision);
   const decisionBadge = CORRECTION_DECISION_BADGE[item.decision];
   const isRejected = item.decision === STORE_INFO_AI_CORRECTION_DECISION.REJECTED;
 
@@ -106,15 +146,7 @@ const CorrectionItemRow = ({item, labelOf}: CorrectionItemRowProps) => {
             CORRECTION_DECISION_FALLBACK_LABELS[item.decision])}
         </span>
       </div>
-      <div className="aic-item__diff">
-        <span className={`aic-value aic-value--before ${before == null ? 'aic-value--none' : ''}`}>
-          {before ?? '값 없음'}
-        </span>
-        <i className="bi bi-arrow-right aic-item__arrow" aria-label="변경"/>
-        <span className={`aic-value aic-value--after ${after == null ? 'aic-value--none' : ''}`}>
-          {after ?? '값 삭제'}
-        </span>
-      </div>
+      <CorrectionItemDiff item={item}/>
       {isRejected && item.rejectReason && (
         <div className="aic-item__reason"><i className="bi bi-exclamation-triangle me-1"/>{item.rejectReason}</div>
       )}
@@ -287,7 +319,6 @@ const StoreInfoAiCorrectionManagement = () => {
                 {correction.processedAdminId && ` · 관리자 #${correction.processedAdminId}`}
               </span>
             )}
-            <span title="분석에 사용한 프롬프트 ID">프롬프트 #{correction.promptId}</span>
           </div>
         </div>
 

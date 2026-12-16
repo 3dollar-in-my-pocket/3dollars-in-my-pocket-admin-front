@@ -4456,6 +4456,14 @@ button.review-thumb--zoomable {
   font-weight: 600;
 }
 
+.aic-value--raw {
+  background-color: #fff;
+  border: 1px solid #fecaca;
+  color: #7f1d1d;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
 .aic-value--none {
   font-style: italic;
   font-weight: 400;
